@@ -1,0 +1,34 @@
+# Changelog
+
+## 0.1.0 - 2026-10-20
+
+First version, grown out of the Cyrus Apartment's flying traffic.
+
+- Network, vehicle set and vehicle model assets.
+- Planner window with Lanes, Cars, Signals, Vehicles and Build tabs; Scene view drawing, picking, handles for every
+  lane type, an add tool on a working altitude, and a car preview that matches the shader (VDMotion).
+- Lane types line, loop, street, hover and dock; fleets with platoons or an even spread and kind mixes.
+- Signal planning: crossing detection, the crossing rule, a car-following simulation that writes periodic stops, and a
+  gap verifier that replays the stops like the shader.
+- Speed rules by altitude and by stack (express lanes on top).
+- Classic vehicle set with 22 procedural bodies in 9 kinds, per-car paint variety, model bodies, showroom, extents, and
+  a Blender round trip (Tools~).
+- Validation and a clearance check against scene meshes in a preview scene, in the network's lane space. Parked cars
+  and docks are checked with the bodies their cars really get, as the shader moves them: the turn at the end of the
+  approach, the descent onto the bay and the lift-and-turn. Hits say where in the box the geometry is.
+- Landings: an approach planner for dock lanes (headings and climbs from above the bay, box casts against the
+  obstacles, a lane margin to every lane of the network and its companions, far ends out of sight preferred, visit
+  times from the cruise speed), and Back off bays, which moves docks and parked cars clear of a pad's fixtures.
+- Lane locks: locked lanes survive a re-import of planner or parking JSON.
+- Companion networks drawn faint in the Scene view and kept clear of by the approach planner.
+- The dock add tool snaps the bay onto the surface under the cursor.
+- The Scene view's Gizmos button hides the planner's lanes, car preview, handles and status box.
+- Generic body and glow shaders, the motion core and clock includes, and the UdonSharp clock behaviour.
+- JSON import and export in the planner format, parking import and export (the pad layout kept), scripting API.
+- The lane data lives in a lane data texture: one record of four RGBAFloat texels per car (A, B, C, S), stored as a
+  sub-asset of the mesh; the vertices keep the record's index in uv1.x. 48 bytes per vertex (normals half precision),
+  16-bit indices when the vertex count allows it; the shaders read the texture with point loads.
+- The build binds the texture to the renderer's materials (`_VDData`). A material another build already uses gets a
+  copy per build, `<material> (<mesh name>)`, refreshed from its source on every build; `VDLaneData.RefreshCopies()`
+  refreshes them without a build. ShowroomClear deletes the showroom's copies.
+- Custom shaders: `vdLane(vid, A, B, C, S)` before `carFrame`; see README "Your own shaders".

@@ -1,0 +1,290 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b0f84a23c1ed2a3478ffa0d0a628613c, type: 3}
+  m_Name: Classic Vehicles
+  m_EditorClassIdentifier: 
+  kinds:
+  - name: spinner
+    variants:
+    - name: spinner
+      upTo: 0
+      longBody: 0
+      body: spinner
+      model: {fileID: 0}
+    - name: bike
+      upTo: 0.14
+      longBody: 0
+      body: bike
+      model: {fileID: 0}
+    - name: roadster
+      upTo: 0.24
+      longBody: 0
+      body: roadster
+      model: {fileID: 0}
+    keepLivery: 0
+    roofIsPaint: 0
+    alwaysShown: 0
+    livery: {r: 0, g: 0, b: 0, a: 0}
+    bankScale: 1
+    underglowChance: 0.28
+    beamChance: 0.35
+    extent: {x: 3.35, y: -2.55}
+    audible: 1
+    showroomPaint: {r: 0.02, g: 0.06, b: 0.07, a: 1}
+    showroomSeed: 0.13
+    showroomFlags: 3
+  - name: sedan
+    variants:
+    - name: sedan
+      upTo: 0
+      longBody: 0
+      body: sedan
+      model: {fileID: 0}
+    - name: pickup
+      upTo: 0.18
+      longBody: 0
+      body: pickup
+      model: {fileID: 0}
+    - name: suv
+      upTo: 0.32
+      longBody: 0
+      body: suv
+      model: {fileID: 0}
+    - name: limo
+      upTo: 0.4
+      longBody: 1
+      body: limo
+      model: {fileID: 0}
+    keepLivery: 0
+    roofIsPaint: 0
+    alwaysShown: 0
+    livery: {r: 0, g: 0, b: 0, a: 0}
+    bankScale: 1
+    underglowChance: 0.28
+    beamChance: 0
+    extent: {x: 2.55, y: -2.55}
+    audible: 1
+    showroomPaint: {r: 0.22, g: 0.23, b: 0.25, a: 1}
+    showroomSeed: 0.41
+    showroomFlags: 3
+  - name: taxi
+    variants:
+    - name: taxi
+      upTo: 0
+      longBody: 0
+      body: taxi
+      model: {fileID: 0}
+    keepLivery: 1
+    roofIsPaint: 0
+    alwaysShown: 0
+    livery: {r: 0.62, g: 0.45, b: 0.04, a: 1}
+    bankScale: 1
+    underglowChance: 0
+    beamChance: 0.35
+    extent: {x: 2.55, y: -2.55}
+    audible: 1
+    showroomPaint: {r: 0.62, g: 0.45, b: 0.04, a: 1}
+    showroomSeed: 0.29
+    showroomFlags: 2
+  - name: van
+    variants:
+    - name: van
+      upTo: 0
+      longBody: 0
+      body: van
+      model: {fileID: 0}
+    - name: box truck
+      upTo: 0.17
+      longBody: 0
+      body: box truck
+      model: {fileID: 0}
+    - name: flatbed
+      upTo: 0.27
+      longBody: 0
+      body: flatbed
+      model: {fileID: 0}
+    - name: tanker
+      upTo: 0.35
+      longBody: 0
+      body: tanker
+      model: {fileID: 0}
+    - name: ambulance
+      upTo: 0.43
+      longBody: 0
+      body: ambulance
+      model: {fileID: 0}
+    - name: fire tender
+      upTo: 0.48
+      longBody: 0
+      body: fire tender
+      model: {fileID: 0}
+    - name: tow truck
+      upTo: 0.58
+      longBody: 0
+      body: tow truck
+      model: {fileID: 0}
+    keepLivery: 0
+    roofIsPaint: 0
+    alwaysShown: 0
+    livery: {r: 0, g: 0, b: 0, a: 0}
+    bankScale: 0.6
+    underglowChance: 0
+    beamChance: 0
+    extent: {x: 2.97, y: -3.32}
+    audible: 1
+    showroomPaint: {r: 0.05, g: 0.055, b: 0.06, a: 1}
+    showroomSeed: 0.77
+    showroomFlags: 0
+  - name: bus
+    variants:
+    - name: bus
+      upTo: 0
+      longBody: 0
+      body: bus
+      model: {fileID: 0}
+    - name: container semi
+      upTo: 0.27
+      longBody: 0
+      body: container semi
+      model: {fileID: 0}
+    - name: tanker semi
+      upTo: 0.4
+      longBody: 0
+      body: tanker semi
+      model: {fileID: 0}
+    keepLivery: 0
+    roofIsPaint: 0
+    alwaysShown: 0
+    livery: {r: 0, g: 0, b: 0, a: 0}
+    bankScale: 0.35
+    underglowChance: 0
+    beamChance: 0
+    extent: {x: 6.05, y: -6.05}
+    audible: 1
+    showroomPaint: {r: 0.07, g: 0.015, b: 0.02, a: 1}
+    showroomSeed: 0.61
+    showroomFlags: 0
+  - name: police
+    variants:
+    - name: police
+      upTo: 0
+      longBody: 0
+      body: police
+      model: {fileID: 0}
+    keepLivery: 1
+    roofIsPaint: 1
+    alwaysShown: 0
+    livery: {r: 0.02, g: 0.02, b: 0.025, a: 1}
+    bankScale: 1
+    underglowChance: 0
+    beamChance: 0.35
+    extent: {x: 3.35, y: -2.55}
+    audible: 1
+    showroomPaint: {r: 0.02, g: 0.02, b: 0.025, a: 1}
+    showroomSeed: 0.05
+    showroomFlags: 2
+  - name: drone
+    variants:
+    - name: drone
+      upTo: 0
+      longBody: 0
+      body: drone
+      model: {fileID: 0}
+    keepLivery: 0
+    roofIsPaint: 0
+    alwaysShown: 0
+    livery: {r: 0, g: 0, b: 0, a: 0}
+    bankScale: 1
+    underglowChance: 0
+    beamChance: 0
+    extent: {x: 2.6, y: -2.6}
+    audible: 0
+    showroomPaint: {r: 0.5, g: 0.52, b: 0.55, a: 1}
+    showroomSeed: 0.9
+    showroomFlags: 0
+  - name: blimp
+    variants:
+    - name: blimp
+      upTo: 0
+      longBody: 0
+      body: blimp
+      model: {fileID: 0}
+    keepLivery: 1
+    roofIsPaint: 0
+    alwaysShown: 1
+    livery: {r: 0.05, g: 0.055, b: 0.06, a: 1}
+    bankScale: -1
+    underglowChance: 0
+    beamChance: 0
+    extent: {x: 2.6, y: -2.6}
+    audible: 0
+    showroomPaint: {r: 0.05, g: 0.055, b: 0.06, a: 1}
+    showroomSeed: 0.5
+    showroomFlags: 0
+  - name: light
+    variants:
+    - name: light
+      upTo: 0
+      longBody: 0
+      body: light
+      model: {fileID: 0}
+    keepLivery: 0
+    roofIsPaint: 0
+    alwaysShown: 0
+    livery: {r: 0, g: 0, b: 0, a: 0}
+    bankScale: 1
+    underglowChance: 0
+    beamChance: 0
+    extent: {x: 2.45, y: -2.45}
+    audible: 0
+    showroomPaint: {r: 0.02, g: 0.03, b: 0.07, a: 1}
+    showroomSeed: 0.33
+    showroomFlags: 0
+  paints:
+  - {r: 0.018, g: 0.018, b: 0.02, a: 1}
+  - {r: 0.05, g: 0.055, b: 0.06, a: 1}
+  - {r: 0.02, g: 0.06, b: 0.07, a: 1}
+  - {r: 0.02, g: 0.03, b: 0.07, a: 1}
+  - {r: 0.07, g: 0.015, b: 0.02, a: 1}
+  - {r: 0.22, g: 0.23, b: 0.25, a: 1}
+  - {r: 0.02, g: 0.018, b: 0.018, a: 1}
+  - {r: 0.04, g: 0.045, b: 0.05, a: 1}
+  - {r: 0.5, g: 0.52, b: 0.55, a: 1}
+  glows:
+  - {r: 0.1, g: 0.9, b: 0.9, a: 1}
+  - {r: 1, g: 0.25, b: 0.7, a: 1}
+  - {r: 0.4, g: 1, b: 0.6, a: 1}
+  - {r: 1, g: 0.55, b: 0.15, a: 1}
+  - {r: 0.45, g: 0.55, b: 1, a: 1}
+  extraPaints:
+  - {r: 0.09, g: 0.02, b: 0.13, a: 1}
+  - {r: 0.02, g: 0.075, b: 0.03, a: 1}
+  - {r: 0.13, g: 0.02, b: 0.04, a: 1}
+  - {r: 0.36, g: 0.12, b: 0.02, a: 1}
+  - {r: 0.55, g: 0.56, b: 0.58, a: 1}
+  - {r: 0.02, g: 0.12, b: 0.13, a: 1}
+  - {r: 0.2, g: 0.12, b: 0.05, a: 1}
+  - {r: 0.02, g: 0.03, b: 0.13, a: 1}
+  - {r: 0.2, g: 0.3, b: 0.03, a: 1}
+  - {r: 0.25, g: 0.03, b: 0.2, a: 1}
+  - {r: 0.35, g: 0.28, b: 0.15, a: 1}
+  - {r: 0.1, g: 0.35, b: 0.25, a: 1}
+  - {r: 0.6, g: 0.08, b: 0.05, a: 1}
+  - {r: 0.05, g: 0.25, b: 0.6, a: 1}
+  extraShare: 0.35
+  brightnessMin: 0.8
+  brightnessRange: 0.45
+  blackRoof: {r: 0.015, g: 0.016, b: 0.018, a: 0}
+  blackRoofUpTo: 0.22
+  silverRoof: {r: 0.42, g: 0.44, b: 0.47, a: 0}
+  silverRoofUpTo: 0.36
+  showroomGlow: {r: 0.1, g: 0.9, b: 0.9, a: 1}
