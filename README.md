@@ -33,6 +33,7 @@ The only dependency is the VRChat Worlds SDK (`com.vrchat.worlds` 3.7 or later),
 | `VertexDriveClock` | UdonSharp behaviour that syncs the traffic clock to the server time. One per scene. |
 | `VertexDriveAPI` | Static entry points for scripts and automation. |
 | `Tools~/` | Blender scripts for the vehicle round trip (outside the Unity import). |
+| `MCPLibrary~/` | Library entries for the OTT Labs MCP (workflow, rule, gotcha, reference); the MCP serves them from any installed package. |
 
 ## Quick start
 
@@ -284,7 +285,7 @@ Per vehicle, one record of the **lane data texture** (4 RGBAFloat texels, stored
 | S | stops (signalled), bank scale (loops), visit timing (docks) |
 
 The position and the record index are full precision, everything else per vertex half precision (48 bytes per vertex).
-The lane data used to ride on every vertex (112 bytes per vertex until 0.2.0); the texture holds it once per car and
+An earlier build carried the lane data on every vertex (112 bytes per vertex); the texture holds it once per car and
 the shaders read it back bit for bit, so the motion is unchanged. A city of about 1500 vehicles is about 290,000
 vertices, 14 MB instead of 32.5 MB. Indices are 16-bit when the vertex count allows it. The bounds cover the whole
 traffic volume: set them in the Build tab so the renderer is never culled while cars are in view.
@@ -317,6 +318,11 @@ CPU twin of the motion is `VDMotion` (the planner preview); keep both in step if
 | `Build(network)`, `Showroom(...)`, `ShowroomClear`, `Extents(set)` | Building |
 | `ExportBodies(set, json)`, `ImportPulledBodies(set, json, folder)` | Blender round trip |
 | `CompareMeshes(a, b)`, `SetOutput(...)`, `OpenPlanner(...)` | Tools |
+
+With the OTT Labs MCP installed, the methods are marked for it: `project/list {"filter": "VertexDriveAPI"}` lists them
+with their descriptions, `project/call {"name": "VertexDriveAPI.Validate", "kwargs": {"networkPath": "..."}}` runs
+one, and the package's `MCPLibrary~/` entries (plan and build, lane data texture, bounds, clock, landings, API) answer
+`library/search`.
 
 ### JSON
 

@@ -1,7 +1,8 @@
 // MIT License - Copyright (c) 2026 OT&T Labs - see LICENSE.md
 //
 // Headless entry points (scripts, CI, the OTT Labs MCP's editor/invoke_static): every method takes asset paths and
-// returns a report string. Type: OTTLabs.VertexDrive.VertexDriveAPI.
+// returns a report string. Type: OTTLabs.VertexDrive.VertexDriveAPI. The [McpTool] descriptions are what the OTT Labs
+// MCP shows in project/list; project/call {name: "VertexDriveAPI.Validate", kwargs: {...}} runs a method.
 
 using System;
 using System.Globalization;
@@ -83,6 +84,7 @@ namespace OTTLabs.VertexDrive
         }
 
         /// <summary>A vehicle set with the classic kinds (created, or refilled in place).</summary>
+        [McpTool("Creates (or refills in place) a vehicle set asset at path with the 22 classic bodies in 9 kinds.")]
         public static string CreateClassicSet(string path)
         {
             var set = AssetDatabase.LoadAssetAtPath<VertexDriveVehicleSet>(path);
@@ -96,6 +98,7 @@ namespace OTTLabs.VertexDrive
         }
 
         /// <summary>A new, empty network using a vehicle set, building into meshPath.</summary>
+        [McpTool("Creates a traffic network asset using a vehicle set; meshPath is the mesh asset the build writes, rendererPath the scene object that draws it.")]
         public static string CreateNetwork(string path, string vehicleSetPath, string meshPath, string rendererPath)
         {
             var net = AssetDatabase.LoadAssetAtPath<VertexDriveNetwork>(path);
@@ -117,6 +120,7 @@ namespace OTTLabs.VertexDrive
         }
 
         /// <summary>Sets a network's output: mesh asset, mesh name, renderer scene path, JSON export path (null = unchanged).</summary>
+        [McpTool("Sets a network's build output: mesh asset path, mesh name, renderer scene path, JSON export path (null keeps a value).")]
         public static string SetOutput(string networkPath, string meshPath, string meshName, string rendererPath, string exportJsonPath)
         {
             var net = Net(networkPath);
@@ -130,14 +134,17 @@ namespace OTTLabs.VertexDrive
             return string.Format("{0}: mesh {1} ({2}), renderer {3}, export {4}", net.name, net.build.meshPath, net.build.meshName, net.build.rendererPath, net.build.exportJsonPath);
         }
 
+        [McpTool("Opens the planner on a network: tab 0 Lanes / 1 Cars / 2 Signals / 3 Vehicles / 4 Build, laneName to select ('' none), preview time, cars 0 none / 1 selected / 2 all, colour 0 type / 1 speed / 2 altitude / 3 signals, frame the selection in the Scene view.")]
         public static string OpenPlanner(string networkPath, int tab, string laneName, float time, int cars, int colour, bool frame) =>
             VertexDrivePlanner.Configure(networkPath, tab, laneName, time, cars, colour, frame);
 
+        [McpTool("OpenPlanner plus drive: true freezes the rendered traffic at the preview time, so the preview boxes and the real cars line up.")]
         public static string OpenPlannerDriving(string networkPath, int tab, string laneName, float time, int cars, int colour, bool frame, bool drive) =>
             VertexDrivePlanner.Configure(networkPath, tab, laneName, time, cars, colour, frame, drive);
 
         /// <summary>World position "x,y,z" (and fade) of car `index` of the first lane named laneName at traffic time t - where
         /// the vertex shader draws it (VDMotion, in the renderer's space).</summary>
+        [McpTool("Where the shader draws car index of the first lane named laneName at traffic time t: 'x,y,z,fade,fx,fz' in world space.")]
         public static string CarPosition(string networkPath, string laneName, int index, float t)
         {
             var net = Net(networkPath);
@@ -149,6 +156,7 @@ namespace OTTLabs.VertexDrive
         }
 
         /// <summary>Adds a line lane from (x0, y0, z0) to (x1, y1, z1) driving at speed m/s, populated with the default mix.</summary>
+        [McpTool("Adds a line lane from (x0,y0,z0) to (x1,y1,z1) at speed m/s, populated with the default kind mix.")]
         public static string AddLine(string networkPath, string name, float x0, float y0, float z0, float x1, float y1, float z1, float speed)
         {
             var net = Net(networkPath);
@@ -169,6 +177,7 @@ namespace OTTLabs.VertexDrive
 
         /// <summary>Adds a lane of a type (0 line, 1 loop, 2 street, 3 hover, 4 dock) with the planner's defaults: a = start /
         /// centre / bay, b = end / far end. Returns the lane's name and cars.</summary>
+        [McpTool("Adds a lane with the planner's defaults, populated: type 0 line / 1 loop / 2 street / 3 hover / 4 dock; a = start, centre or bay; b = end or far end.")]
         public static string AddLane(string networkPath, int type, string name, float ax, float ay, float az, float bx, float by, float bz)
         {
             var net = Net(networkPath);
@@ -180,6 +189,7 @@ namespace OTTLabs.VertexDrive
         }
 
         /// <summary>Removes every lane with this name.</summary>
+        [McpTool("Removes every lane with this name.")]
         public static string RemoveLanes(string networkPath, string name)
         {
             var net = Net(networkPath);
@@ -190,16 +200,26 @@ namespace OTTLabs.VertexDrive
             return "removed " + n;
         }
 
+        [McpTool("Imports planner JSON (lanes, cars, signals) into the network; locked lanes keep their data.")]
         public static string ImportLanes(string networkPath, string jsonPath) { var r = VDJson.ImportLanes(Net(networkPath), jsonPath); AssetDatabase.SaveAssets(); return r; }
+        [McpTool("Imports parking JSON (pads, parked cars, landings) into the network as hover and dock lanes; locked lanes keep their data.")]
         public static string ImportParking(string networkPath, string jsonPath) { var r = VDJson.ImportParking(Net(networkPath), jsonPath); AssetDatabase.SaveAssets(); return r; }
+        [McpTool("Writes the network as planner JSON (lanes, cars, signals).")]
         public static string ExportJson(string networkPath, string jsonPath) => VDJson.Export(Net(networkPath), jsonPath);
+        [McpTool("Builds the traffic mesh and its lane data texture, binds the materials and creates or updates the renderer; writes the export JSON when a path is set.")]
         public static string Build(string networkPath) => VDBuild.Build(Net(networkPath));
+        [McpTool("Builds every body variant of the network's vehicle set in a grid at (x,y,z) with spacing; only = a kind name ('' all).")]
         public static string Showroom(string networkPath, float x, float y, float z, float spacing, string only) => VDBuild.Showroom(Net(networkPath), x, y, z, spacing, only);
+        [McpTool("Removes the showroom renderer, its mesh and its material copies.")]
         public static string ShowroomClear(string networkPath) => VDBuild.ShowroomClear(Net(networkPath));
+        [McpTool("Measures every kind's extent along the lane from its bodies and stores it in the vehicle set (the queue simulation uses it).")]
         public static string Extents(string vehicleSetPath) => VDBuild.Extents(Set(vehicleSetPath));
+        [McpTool("Exports the vehicle set's bodies as JSON for Tools~/blender_vehicles_import.py.")]
         public static string ExportBodies(string vehicleSetPath, string jsonPath) => VDBuild.ExportBodies(Set(vehicleSetPath), jsonPath);
+        [McpTool("Imports bodies pulled from Blender (Tools~/blender_vehicles_pull.py) as model assets in folder, replacing their variants' procedural bodies.")]
         public static string ImportPulledBodies(string vehicleSetPath, string jsonPath, string folder) => VDBuild.ImportPulledBodies(Set(vehicleSetPath), jsonPath, folder);
 
+        [McpTool("Recomputes every lane's speed from its base speed and the network's speed rules (altitude, top of stack).")]
         public static string ApplySpeedRules(string networkPath)
         {
             var net = Net(networkPath);
@@ -210,8 +230,10 @@ namespace OTTLabs.VertexDrive
             return r;
         }
 
+        [McpTool("Finds the network's intersections (crossing lanes) and reports them with their approaches.")]
         public static string Detect(string networkPath) => VDSignals.Report(VDSignals.Detect(Net(networkPath)));
 
+        [McpTool("Runs the signal simulation: car-following queues at every intersection; writes periodic stops into the cars.")]
         public static string Simulate(string networkPath)
         {
             var net = Net(networkPath);
@@ -222,9 +244,11 @@ namespace OTTLabs.VertexDrive
             return r;
         }
 
+        [McpTool("Replays the written stops like the shader and reports the smallest gap between cars at every intersection.")]
         public static string VerifyGaps(string networkPath) => VDSignals.VerifyGaps(Net(networkPath));
 
         /// <summary>Plans the approach of every dock lane whose name starts with namePrefix ('' = all docks).</summary>
+        [McpTool("Plans the approach of every dock lane whose name starts with namePrefix ('' all docks): heading, climb, far end, visit times.")]
         public static string PlanDocks(string networkPath, string namePrefix)
         {
             var net = Net(networkPath);
@@ -236,10 +260,12 @@ namespace OTTLabs.VertexDrive
             return r;
         }
 
+        [McpTool("Writes the network's parked cars and landings as parking JSON.")]
         public static string ExportParking(string networkPath, string jsonPath) => VDJson.ExportParking(Net(networkPath), jsonPath);
 
         /// <summary>Moves the docks and parked cars whose name starts with namePrefix ('' = all) along their heading until
         /// their bodies clear the clearance obstacles (VDDocks.BackOffBays, up to maxShift metres).</summary>
+        [McpTool("Moves docks and parked cars (name prefix, '' all) along their heading until their bodies clear the clearance obstacles, at most maxShift metres, then locks them.")]
         public static string BackOffBays(string networkPath, string namePrefix, float maxShift)
         {
             var net = Net(networkPath);
@@ -252,6 +278,7 @@ namespace OTTLabs.VertexDrive
         }
 
         /// <summary>Locks (or unlocks) every lane whose name starts with namePrefix: locked lanes survive re-imports.</summary>
+        [McpTool("Locks or unlocks every lane whose name starts with namePrefix ('' all); locked lanes survive ImportLanes and ImportParking.")]
         public static string LockLanes(string networkPath, string namePrefix, bool locked)
         {
             var net = Net(networkPath);
@@ -262,11 +289,14 @@ namespace OTTLabs.VertexDrive
             AssetDatabase.SaveAssets();
             return (locked ? "locked " : "unlocked ") + n;
         }
+        [McpTool("Checks lanes, speeds, dock timings, cars, lap periods against the clock period, the crossing rule and unsignalled intersections; '0 errors, 0 warnings' means buildable.")]
         public static string Validate(string networkPath) => VDValidation.Report(VDValidation.Run(Net(networkPath)));
+        [McpTool("Sweeps every lane's car envelope against the network's clearance obstacles in a preview scene; each hit names the phase, the meshes and where in the box the geometry is.")]
         public static string Clearance(string networkPath) { var n = Net(networkPath); return VDValidation.Report(VDValidation.Clearance(n, n.clearance)); }
 
         /// <summary>Compares two meshes channel by channel (vertex count, every attribute, both index buffers) and reports the
         /// first differences - the check that a refactor rebuilt a traffic mesh bit for bit.</summary>
+        [McpTool("Compares two mesh assets channel by channel and reports the first differences (IDENTICAL when a rebuild matched bit for bit).")]
         public static string CompareMeshes(string pathA, string pathB)
         {
             var a = AssetDatabase.LoadAssetAtPath<Mesh>(pathA);
