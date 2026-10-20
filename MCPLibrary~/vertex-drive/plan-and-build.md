@@ -7,7 +7,7 @@ tags: [vertex-drive, traffic, planner, lanes, signals, build, vehicles]
 symptoms:
   - thousands of moving vehicles are wanted at the cost of one renderer
   - traffic has to look the same for every player without networking per car
-packages: [de.ott-labs.ott-vertex-drive 0.1.0, de.ott-labs.ottlabs-mcp 1.14.0]
+packages: [de.ott-labs.ott-vertex-drive 0.1.1, de.ott-labs.ottlabs-mcp 1.14.0]
 verified: 2026-10-20
 source: OTT Vertex Drive (Cyrus Apartment city, 74 lanes, 1485 cars)
 ---

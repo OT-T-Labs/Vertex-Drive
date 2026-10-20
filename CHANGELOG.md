@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1 - 2026-10-20
+
+- OTT Labs MCP: every API method carries a `McpTool` description, so `project/list` and `project/call` find them;
+  `MCPLibrary~/` ships six library entries (plan and build, lane data texture, bounds and static flags, clock,
+  landings and clearance, API).
+
 ## 0.1.0 - 2026-10-20
 
 First version, grown out of the Cyrus Apartment's flying traffic.
@@ -32,6 +38,3 @@ First version, grown out of the Cyrus Apartment's flying traffic.
   copy per build, `<material> (<mesh name>)`, refreshed from its source on every build; `VDLaneData.RefreshCopies()`
   refreshes them without a build. ShowroomClear deletes the showroom's copies.
 - Custom shaders: `vdLane(vid, A, B, C, S)` before `carFrame`; see README "Your own shaders".
-- OTT Labs MCP: every API method carries a `McpTool` description, so `project/list` and `project/call` find them;
-  `MCPLibrary~/` ships six library entries (plan and build, lane data texture, bounds and static flags, clock,
-  landings and clearance, API).
