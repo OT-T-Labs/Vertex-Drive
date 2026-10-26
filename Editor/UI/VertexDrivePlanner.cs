@@ -1158,6 +1158,18 @@ namespace OTTLabs.VertexDrive
                             SetChanged();
                         }
                     }
+                    using (new EditorGUILayout.HorizontalScope())
+                    {
+                        GUILayout.Space(14f);
+                        EditorGUI.BeginChangeCheck();
+                        var sc = EditorGUILayout.Vector3Field(new GUIContent("scale", "Body scale (width, height, length) about the car's origin; measure the kind's extent again afterwards."), vr.Scale);
+                        if (EditorGUI.EndChangeCheck())
+                        {
+                            RecordSet("Edit variant");
+                            vr.scale = new Vector3(Mathf.Max(sc.x, 0.05f), Mathf.Max(sc.y, 0.05f), Mathf.Max(sc.z, 0.05f));
+                            SetChanged();
+                        }
+                    }
                 }
                 using (new EditorGUILayout.HorizontalScope())
                 {

@@ -57,9 +57,10 @@ namespace OTTLabs.VertexDrive
 
         /// <summary>Builds one car into b (set b's lane fields first) and returns the variant it got. variant >= 0 forces a
         /// variant; forceCall turns every emergency bar on (showroom); useModels = false builds the procedural body even
-        /// where a model replaces it (the Blender export).</summary>
+        /// where a model replaces it (the Blender export); scaled = false leaves out the variant's body scale (the Blender
+        /// export: bodies travel unscaled, so a pulled model is scaled once, at the build).</summary>
         public static int Vehicle(VDMeshBuilder b, VertexDriveVehicleSet set, int kind, int flags, Color paint, Color glow, float seed,
-                                  bool allowLong = false, int variant = -1, bool forceCall = false, bool useModels = true)
+                                  bool allowLong = false, int variant = -1, bool forceCall = false, bool useModels = true, bool scaled = true)
         {
             var k = set.Kind(kind);
             paint = PaintOf(set, k, paint, seed);
@@ -68,9 +69,43 @@ namespace OTTLabs.VertexDrive
             bool call = forceCall || OnCall(seed);
             var vr = k.variants[v];
             var ctx = new VDBodyContext { paint = paint, roof = roof, glow = glow, flags = flags, seed = seed, onCall = call };
+            int v0 = b.pos.Count, g0 = b.glow.Count;
             if (useModels && vr.model != null && vr.model.vertices.Length > 0) EmitModel(b, vr, ctx);
             else VDBodies.Build(b, vr.body, ctx);
+            if (scaled && vr.Scale != Vector3.one) ScaleBody(b, v0, g0, vr.Scale);
             return v;
+        }
+
+        // The vertices from v0 on in vehicle space: body positions scale about the origin (normals with the inverse scale,
+        // zero = flat stays zero); a light sprite keeps its centre in the normal channel, so both scale; a beam (its
+        // origin in the normal channel) moves with its lamp and keeps its length and width.
+        static void ScaleBody(VDMeshBuilder b, int v0, int g0, Vector3 s)
+        {
+            var glowVerts = new HashSet<int>();
+            for (int i = g0; i < b.glow.Count; i++) glowVerts.Add(b.glow[i]);
+            for (int i = v0; i < b.pos.Count; i++)
+            {
+                if (!glowVerts.Contains(i))
+                {
+                    b.pos[i] = Vector3.Scale(b.pos[i], s);
+                    var n = b.nrm[i];
+                    if (n.sqrMagnitude > 0f) b.nrm[i] = new Vector3(n.x / s.x, n.y / s.y, n.z / s.z).normalized;
+                    continue;
+                }
+                int gk = (int)(b.uv0[i].x + 0.5f);
+                if (gk == VDParts.GBeam || gk == VDParts.GSearch)
+                {
+                    var o = b.nrm[i];
+                    var so = Vector3.Scale(o, s);
+                    b.pos[i] += so - o;
+                    b.nrm[i] = so;
+                }
+                else
+                {
+                    b.pos[i] = Vector3.Scale(b.pos[i], s);
+                    b.nrm[i] = Vector3.Scale(b.nrm[i], s);
+                }
+            }
         }
 
         static Dictionary<string, Color> SlotsOf(string body, VDBodyContext c)
@@ -518,7 +553,7 @@ namespace OTTLabs.VertexDrive
                 for (int v = 0; v < k.variants.Count; v++)
                 {
                     var b = new VDMeshBuilder { K = new Vector4(kind, (int)k.showroomFlags, 0, 0) };
-                    Vehicle(b, set, kind, (int)k.showroomFlags, k.showroomPaint, set.showroomGlow, Frac(k.showroomSeed + 0.173f * v), true, v, true, false);
+                    Vehicle(b, set, kind, (int)k.showroomFlags, k.showroomPaint, set.showroomGlow, Frac(k.showroomSeed + 0.173f * v), true, v, true, false, false);
                     var map = new Dictionary<int, int>();
                     var order = new List<int>();
                     foreach (int i in b.body) if (!map.ContainsKey(i)) { map[i] = order.Count; order.Add(i); }

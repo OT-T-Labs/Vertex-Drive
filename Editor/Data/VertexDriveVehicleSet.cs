@@ -22,6 +22,11 @@ namespace OTTLabs.VertexDrive
         public string body = "";
         [Tooltip("A model body replaces the procedural one; its paint, roof, cargo and glow colours are re-mapped per car.")]
         public VertexDriveVehicleModel model;
+        [Tooltip("Scale of the body in vehicle space (x width, y height, z length) about the car's origin; light sprites and beams move with it, beams keep their length. Re-measure the kind's extent after changing it.")]
+        public Vector3 scale = Vector3.one;
+
+        /// <summary>The body scale, (1, 1, 1) for a variant serialized before the field existed.</summary>
+        public Vector3 Scale => scale.x > 0f && scale.y > 0f && scale.z > 0f ? scale : Vector3.one;
     }
 
     [Serializable]

@@ -158,8 +158,10 @@ crossing rule, then Detect, Simulate signals and Verify gaps, and the list of in
 
 The vehicle set's kinds: name, livery rules, bank in loops, light chances, extent along the lane (used by the queue
 simulation; **Measure** takes it from the bodies). Each kind has body variants picked per car from its seed by share,
-each a procedural body or a model asset. Palettes and paint variety, the showroom (one of every body in a grid, every
-emergency bar on), the extents report and the Blender round trip.
+each a procedural body or a model asset, with a **scale** (width, height, length about the car's origin) for sizing a
+body without editing it - lights move with it, beams keep their length, the Blender export stays unscaled. Measure the
+extent again after scaling and run the signal simulation, since queues are spaced by it. Palettes and paint variety,
+the showroom (one of every body in a grid, every emergency bar on), the extents report and the Blender round trip.
 
 ### Build tab
 
