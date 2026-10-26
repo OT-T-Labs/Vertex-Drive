@@ -7,8 +7,8 @@ tags: [vertex-drive, traffic, planner, lanes, signals, build, vehicles]
 symptoms:
   - thousands of moving vehicles are wanted at the cost of one renderer
   - traffic has to look the same for every player without networking per car
-packages: [de.ott-labs.ott-vertex-drive 0.1.1, de.ott-labs.ottlabs-mcp 1.14.0]
-verified: 2026-10-20
+packages: [de.ott-labs.ott-vertex-drive 0.1.2, de.ott-labs.ottlabs-mcp 1.14.0]
+verified: 2026-10-26
 source: OTT Vertex Drive (Cyrus Apartment city, 74 lanes, 1485 cars)
 ---
 
@@ -50,6 +50,9 @@ editor-only; at runtime only the mesh, its materials and the clock behaviour rem
 - Every rate is snapped to whole cycles per clock period (2400 s), so free lanes run up to 2 % off their nominal speed.
   That is by design; a term that is not snapped jumps at the wrap.
 - Bodies cast and receive no shadows; the renderer must not be static ([[vertex-drive/renderer-bounds-and-static]]).
+- Resizing bodies (a variant's `scale`, 0.1.2): measure the kind's extent again over the variants that queue (not the
+  long ones), then `Simulate` and `VerifyGaps` - the old stops overlap longer bodies. A body longer than a dock bay needs
+  a forced variant on the parked and dock cars; taller ones may touch the pads' fixtures: `Clearance`, `BackOffBays`.
 
 ## Related
 - [[vertex-drive/api]]

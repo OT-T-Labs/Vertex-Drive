@@ -8,7 +8,7 @@ symptoms:
   - a landing car passes through a lamp head or a railing in front of its bay
   - parked cars sink into a pad or stand inside a fixture
   - a re-import of the parking JSON undoes manual dock fixes
-packages: [de.ott-labs.ott-vertex-drive 0.1.1]
+packages: [de.ott-labs.ott-vertex-drive 0.1.2]
 verified: 2026-10-20
 source: OTT Vertex Drive (17 bays and 3 vans backed off 0.10 m, 19 approaches out of sight)
 ---

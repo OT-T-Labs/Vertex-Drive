@@ -1,11 +1,12 @@
 # Changelog
 
-## Unreleased
+## 0.1.2 - 2026-10-26
 
 - Body scale per variant (`VDVariant.scale`, width / height / length about the car's origin, a field under each variant
   in the Vehicles tab): applied at the build, the showroom, the extents and the clearance check; light sprites and
   beams move with their lamps, beams keep their length. The Blender export stays unscaled, so a pulled model is scaled
   once. Measure the kind's extent again after scaling a variant (queue spacing in the signal simulation).
+- MCP library: `vertex-drive/plan-and-build` covers resizing bodies (extents, signals, docks, clearance).
 
 ## 0.1.1 - 2026-10-20
 

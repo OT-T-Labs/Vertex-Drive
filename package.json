@@ -1,6 +1,6 @@
 {
   "name": "de.ott-labs.ott-vertex-drive",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "displayName": "OTT Vertex Drive",
   "description": "Vertex-shader traffic for VRChat worlds: every vehicle is baked into one mesh and the vertex shader moves it along its lane, synced across players by the server clock, with no Udon per car. Editor planner with Scene view tools for lanes (lines, loops, street segments, hovers, docks), car fleets and per-car settings, signalled intersections with simulated queues, speed rules, a procedural vehicle library with body variants and a Blender round trip, validation and the mesh build. Planning is editor-only; at runtime only the mesh, its materials and the clock behaviour remain.",
   "unity": "2022.3",
@@ -12,5 +12,5 @@
   "vpmDependencies": {
     "com.vrchat.worlds": ">=3.7.0"
   },
-  "url": "https://s3.ott-labs.de/ott-labs/de.ott-labs.ott-vertex-drive/0.1.1/de.ott-labs.ott-vertex-drive-0.1.1.zip"
+  "url": "https://s3.ott-labs.de/ott-labs/de.ott-labs.ott-vertex-drive/0.1.2/de.ott-labs.ott-vertex-drive-0.1.2.zip"
 }
