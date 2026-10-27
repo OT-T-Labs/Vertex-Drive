@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Signals: a crossing that was signalled before keeps its phase offset when `Simulate` runs again (`redrawOffsets` in
+  the signal settings draws new ones). The offsets came from the crossings' distance order, which can change with the
+  bounds or the lanes, so a re-run re-phased every existing crossing, and lane lights built from an earlier export then
+  ran 7-9 s off the cars. The Simulate report lists every intersection with its offset (kept / new).
+- `VDBuild.Built`: an event raised after every build with the network that was built, for the assets derived from the
+  export (lane markings and signals, sound). A handler that throws is logged and does not fail the build.
+
 ## 0.1.2 - 2026-10-26
 
 - Body scale per variant (`VDVariant.scale`, width / height / length about the car's origin, a field under each variant

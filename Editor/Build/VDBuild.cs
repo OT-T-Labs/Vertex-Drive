@@ -204,6 +204,11 @@ namespace OTTLabs.VertexDrive
 
         // ------------------------------------------------------------------ build
 
+        /// <summary>Raised after every build (mesh written, renderer bound, JSON exported) with the network that was built:
+        /// for the tools that derive from it (lane markings and signals, sound). A handler that throws is logged and does
+        /// not fail the build.</summary>
+        public static event Action<VertexDriveNetwork> Built;
+
         /// <summary>Bakes the network into its mesh asset (refilled in place), binds it to the scene renderer, exports the
         /// JSON. Returns a report.</summary>
         public static string Build(VertexDriveNetwork net)
@@ -236,8 +241,14 @@ namespace OTTLabs.VertexDrive
             string bind = BindRenderer(net, mesh);
             string export = "";
             if (!string.IsNullOrEmpty(net.build.exportJsonPath)) export = "; " + VDJson.ExportBuild(net);
-            return string.Format(CI, "{0}: {1} lanes, {2} vehicles ({3}), {4} verts, {5} body tris, {6} glow tris{7}{8}",
-                net.build.meshPath, lanes.Count, cars, CountText(set, counts), b.pos.Count, b.body.Count / 3, b.glow.Count / 3, bind, export);
+            string after = "";
+            if (Built != null)
+            {
+                try { Built(net); }
+                catch (Exception e) { Debug.LogException(e); after = "; a Built handler failed: " + e.Message; }
+            }
+            return string.Format(CI, "{0}: {1} lanes, {2} vehicles ({3}), {4} verts, {5} body tris, {6} glow tris{7}{8}{9}",
+                net.build.meshPath, lanes.Count, cars, CountText(set, counts), b.pos.Count, b.body.Count / 3, b.glow.Count / 3, bind, export, after);
         }
 
         public static string CountText(VertexDriveVehicleSet set, Dictionary<(int, int), int> counts)

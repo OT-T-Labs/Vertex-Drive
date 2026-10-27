@@ -82,6 +82,10 @@ every signalled lane: lap period, stop lines, a periodic schedule of cars drawn 
 **Verify gaps** replays the result exactly like the shader and reports the smallest bumper gap (the jam gap is 2.5 m;
 results stay above about 2 m).
 
+A crossing that was signalled before keeps its phase offset on a re-run, so lane lights, countdowns and other things
+built from an earlier export stay in step with the cars; *redraw offsets* in the signal settings draws new ones. Rebuild
+whatever derives from the export after every simulation anyway: the stops and the queue lengths change with it.
+
 Crossing rule, as the planner checks it:
 
 - Crossings closer than *level tolerance* vertically are signalled together; crossings 1 m to *level tolerance* apart
@@ -320,6 +324,11 @@ CPU twin of the motion is `VDMotion` (the planner preview); keep both in step if
 | `Build(network)`, `Showroom(...)`, `ShowroomClear`, `Extents(set)` | Building |
 | `ExportBodies(set, json)`, `ImportPulledBodies(set, json, folder)` | Blender round trip |
 | `CompareMeshes(a, b)`, `SetOutput(...)`, `OpenPlanner(...)` | Tools |
+
+`VDBuild.Built` is raised after every build with the network that was built (mesh written, renderer bound, JSON
+exported): subscribe from an `[InitializeOnLoadMethod]` to rebuild whatever derives from the export, such as lane
+markings and signals or sound data, so they can never fall behind the cars. A handler that throws is logged and does not
+fail the build.
 
 With the OTT Labs MCP installed, the methods are marked for it: `project/list {"filter": "VertexDriveAPI"}` lists them
 with their descriptions, `project/call {"name": "VertexDriveAPI.Validate", "kwargs": {"networkPath": "..."}}` runs

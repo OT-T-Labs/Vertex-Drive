@@ -220,14 +220,23 @@ namespace OTTLabs.VertexDrive
             var found = new List<VDCluster>(det.clusters);
             found.Sort((x, y) => (x.c - centre).magnitude.CompareTo((y.c - centre).magnitude));
             var inters = new List<VDIntersection>();
+            var known = net.intersections != null ? new List<VDIntersection>(net.intersections) : new List<VDIntersection>();
             var laneSig = new Dictionary<VDLane, List<Sig>>();
             var laneOrder = new List<VDLane>();
+            var heads = new StringBuilder();
             for (int k = 0; k < found.Count; k++)
             {
                 var cl = found[k];
                 var cors = new List<string>(new SortedSet<string>(cl.lanes.ConvertAll(l => l.Corridor), StringComparer.Ordinal));
-                float offset = (float)Math.Round(((k * 0.382 + Uniform(rng, 0, 0.1)) % 1.0) * s.cycle, 2);
-                var it = new VDIntersection { id = k, centre = new Vector3((float)Math.Round(cl.c.x, 2), (float)Math.Round(cl.y, 2), (float)Math.Round(cl.c.y, 2)), offset = offset, phases = cors.Count };
+                var centre3 = new Vector3((float)Math.Round(cl.c.x, 2), (float)Math.Round(cl.y, 2), (float)Math.Round(cl.c.y, 2));
+                // the draw always happens (the random stream stays the same); a crossing that was signalled before keeps its
+                // offset unless redrawOffsets, so lane lights, countdowns and anything else built for it stay in step with
+                // the cars (the crossings are numbered by distance, and that order can change with the bounds)
+                float drawn = (float)Math.Round(((k * 0.382 + Uniform(rng, 0, 0.1)) % 1.0) * s.cycle, 2);
+                var was = s.redrawOffsets ? null : Known(known, centre3, s);
+                float offset = was != null ? was.offset : drawn;
+                var it = new VDIntersection { id = k, centre = centre3, offset = offset, phases = cors.Count };
+                heads.AppendFormat(CI, "  intersection {0} at {1}: {2} lanes, {3} phases, offset {4:F2} s ({5})\n", k, Where(cl), cl.lanes.Count, cors.Count, offset, was != null ? "kept" : "new");
                 foreach (var l in cl.lanes)
                 {
                     var conf = new List<float>();
@@ -309,7 +318,21 @@ namespace OTTLabs.VertexDrive
             var head = string.Format(CI, "{0} intersections, {1} signalled lanes, cycle {2:F0} s{3}\n", inters.Count, laneOrder.Count - problems.Count, s.cycle,
                 problems.Count > 0 ? ", " + problems.Count + " problems" : "");
             foreach (var p in problems) head += "  PROBLEM " + p + "\n";
-            return head + report;
+            return head + heads + report;
+        }
+
+        // the intersection the network already had at this crossing: the same level, within the cluster radius horizontally
+        static VDIntersection Known(List<VDIntersection> known, Vector3 centre, VDSignalSettings s)
+        {
+            VDIntersection best = null;
+            float bestD = float.MaxValue;
+            foreach (var p in known)
+            {
+                if (Mathf.Abs(p.centre.y - centre.y) > s.levelTolerance) continue;
+                float d = new Vector2(p.centre.x - centre.x, p.centre.z - centre.z).magnitude;
+                if (d <= s.clusterRadius && d < bestD) { best = p; bestD = d; }
+            }
+            return best;
         }
 
         static Vector2 Extent(VertexDriveVehicleSet set, int kind) =>

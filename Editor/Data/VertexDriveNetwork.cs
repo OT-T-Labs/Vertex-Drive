@@ -242,6 +242,8 @@ namespace OTTLabs.VertexDrive
         [Tooltip("Line lanes: crossings at least this far inside the lane (the 150 m fade plus queue room).")]
         public float endMargin = 200f;
         public int seed = 4077;
+        [Tooltip("Simulate draws a new phase offset for every crossing. Off (the default): a crossing that was signalled before keeps its offset, so lane lights and other things built for it stay in step with the cars.")]
+        public bool redrawOffsets;
     }
 
     [Serializable]

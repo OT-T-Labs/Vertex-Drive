@@ -29,7 +29,9 @@ editor-only; at runtime only the mesh, its materials and the clock behaviour rem
    harmless; the corridor defaults to the name.
 4. **Signals.** `Detect` lists the intersections; `Simulate` runs the queues and writes periodic stops into the cars;
    `VerifyGaps` replays the stops like the shader and reports the smallest gap. Lap periods must be whole signal
-   cycles and the cycle must divide the clock period; Validate says when they do not.
+   cycles and the cycle must divide the clock period; Validate says when they do not. A crossing that was signalled
+   before keeps its phase offset on a re-run (`redrawOffsets` draws new ones); everything built from an earlier export
+   (lane lights, countdowns, sound data) must still be rebuilt after a simulation, because the stops and queues change.
 5. **Speeds.** Set the altitude and top-of-stack rules on the network, then `ApplySpeedRules` (every lane recomputed
    from its base speed). Signalled lanes keep their speed.
 6. **Build** (`VertexDriveAPI.Build`): writes the mesh with its lane data texture, binds the materials and creates or
@@ -53,6 +55,9 @@ editor-only; at runtime only the mesh, its materials and the clock behaviour rem
 - Resizing bodies (a variant's `scale`, 0.1.2): measure the kind's extent again over the variants that queue (not the
   long ones), then `Simulate` and `VerifyGaps` - the old stops overlap longer bodies. A body longer than a dock bay needs
   a forced variant on the parked and dock cars; taller ones may touch the pads' fixtures: `Clearance`, `BackOffBays`.
+- Derived assets fall behind silently: a lane-light mesh built from an earlier export shows the old phases while the
+  cars stop on the new ones (seen 2026-10-27: 44 % of the stop-line crossings happened on a red light). Subscribe to
+  `VDBuild.Built` and rebuild them after every build, and compare their baked offsets with the export in a check.
 
 ## Related
 - [[vertex-drive/api]]
