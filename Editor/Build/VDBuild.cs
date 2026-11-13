@@ -152,7 +152,7 @@ namespace OTTLabs.VertexDrive
         /// <summary>Density rank (0..1) per car of every lane in `lanes` (the build's lane order): within a lane the cars
         /// (by phase) take golden-ratio steps from a per-lane offset, so any density thins every lane evenly along its
         /// length; signalled lanes stay below signalledRankScale (shown at every density but off: a thinned queue shows
-        /// holes); kinds marked alwaysShown get 0.</summary>
+        /// holes); a lane's own rankScale multiplies its ranks; kinds marked alwaysShown get 0.</summary>
         public static float[][] Ranks(VertexDriveNetwork net, List<VDLane> lanes)
         {
             var set = net.vehicles;
@@ -166,7 +166,7 @@ namespace OTTLabs.VertexDrive
                 for (int k = 0; k < cars.Count; k++) order.Add(k);
                 order.Sort((x, y) => cars[x].phase.CompareTo(cars[y].phase));
                 float offset = Mathf.Repeat(li * 0.7548777f, 1f);
-                float scale = lanes[li].lapPeriod > 0f ? net.build.signalledRankScale : 1f;
+                float scale = (lanes[li].lapPeriod > 0f ? net.build.signalledRankScale : 1f) * lanes[li].RankScale;
                 for (int k = 0; k < order.Count; k++)
                 {
                     var car = cars[order[k]];

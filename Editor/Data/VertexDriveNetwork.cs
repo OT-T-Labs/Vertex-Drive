@@ -122,12 +122,16 @@ namespace OTTLabs.VertexDrive
         public Vector4 dockTimes = new Vector4(14f, 5f, 6f, 14f);
         [Tooltip("Lights as parked: head lights, beams and thrusters off, tail lights dim (parked cars on pads).")]
         public bool parkedLights;
+        [Tooltip("The lane's density ranks are multiplied by this: at 0.7 every car of the lane shows from a traffic density of 0.7 on and a higher density adds none (a far lane that needs no reserve for busy traffic). 1 = the whole range.")]
+        public float rankScale = 1f;
         [Tooltip("Signal approaches (intersection, stop line s, phase) - written by the signal simulation.")]
         public float[] sig = new float[0];
         public VDFleet fleet = new VDFleet();
         public List<VDCar> cars = new List<VDCar>();
 
         public string Corridor => string.IsNullOrEmpty(corridor) ? name : corridor;
+        /// <summary>The rank scale (0..1], 1 for a lane serialized before the field existed.</summary>
+        public float RankScale => rankScale > 0f ? Mathf.Min(rankScale, 1f) : 1f;
         public bool Straight => type == VDLaneType.Line || type == VDLaneType.Street;
         public bool Signalled => lapPeriod > 0f && Straight;
 

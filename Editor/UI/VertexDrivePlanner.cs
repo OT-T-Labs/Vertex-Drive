@@ -630,6 +630,7 @@ namespace OTTLabs.VertexDrive
                 B("Enabled", l.enabled, v => l.enabled = v);
             }
             B("Locked", l.locked, v => l.locked = v, "Kept when the network is imported again (planner or parking JSON).");
+            F("Density rank scale", l.RankScale, v => l.rankScale = Mathf.Clamp(v, 0.05f, 1f), "The lane's density ranks are multiplied by this: at 0.7 all its cars show from a traffic density of 0.7 on. 1 = the whole range.");
             EditorGUILayout.LabelField("Type", l.type.ToString());
             switch (l.type)
             {

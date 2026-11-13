@@ -23,7 +23,7 @@ namespace OTTLabs.VertexDrive
     {
         static readonly CultureInfo CI = CultureInfo.InvariantCulture;
 
-        [Serializable] class LaneJ { public int t; public float[] a; public float[] b; public float speed; public float speed0; public string name; public float P; public float[] sig; public string corridor; }
+        [Serializable] class LaneJ { public int t; public float[] a; public float[] b; public float speed; public float speed0; public string name; public float P; public float[] sig; public string corridor; public float rank; }
         [Serializable] class CarJ { public int lane; public int kind; public float phase; public float seed; public float[] paint; public float[] glow; public int flags; public float[] st; }
         [Serializable] class ApproachJ { public int lane; public int phase; public float s; public float[] p; public float[] d; public float w; public float queue; public float[] conflict; }
         [Serializable] class InterJ { public int id; public float[] c; public float offset; public int phases; public ApproachJ[] approaches; }
@@ -64,6 +64,7 @@ namespace OTTLabs.VertexDrive
                 l.baseSpeed = lj.speed0 != 0f ? lj.speed0 : lj.speed;
                 l.lapPeriod = lj.P;
                 l.sig = lj.sig ?? new float[0];
+                l.rankScale = lj.rank > 0f ? lj.rank : 1f;
                 byJson[i] = l; imported[i] = true;
             }
             int cars = 0;
@@ -290,6 +291,7 @@ namespace OTTLabs.VertexDrive
                 sb.Append(",\"name\":").Append(Str(l.name));
                 if (!string.IsNullOrEmpty(l.corridor)) sb.Append(",\"corridor\":").Append(Str(l.corridor));
                 if (l.lapPeriod > 0f) sb.Append(",\"P\":").Append(F(l.lapPeriod));
+                if (l.RankScale < 1f) sb.Append(",\"rank\":").Append(F(l.RankScale));
                 if (l.sig != null && l.sig.Length > 0) { sb.Append(",\"sig\":"); Arr(sb, l.sig); }
                 sb.Append('}');
             }

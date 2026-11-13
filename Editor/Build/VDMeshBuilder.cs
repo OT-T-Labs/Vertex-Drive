@@ -262,28 +262,47 @@ namespace OTTLabs.VertexDrive
         }
 
         // A model body (VertexDriveVehicleModel, e.g. pulled back from Blender): vertices with their parts, colours
-        // (recoloured per car unless fixed) and normals (zero = flat), the triangles, and the light sprites; head-light
-        // beams follow the flags; an off-duty emergency bar goes dark with its sprites.
+        // (recoloured per car unless fixed) and normals (zero = flat), the triangles, and the light sprites (recoloured
+        // like the body: a light in the glow colour takes the car's); head-light beams and the underglow (the Under
+        // part and the lights marked underglow) follow the flags; an off-duty emergency bar goes dark with its sprites.
         public void Custom(VertexDriveVehicleModel m, Func<Color, Color> recolour, int flags, bool call)
         {
             int i0 = pos.Count, n = m.vertices.Length;
-            bool hasBar = false;
-            for (int i = 0; i < n; i++) if (m.parts[i] == EmergencyBar) { hasBar = true; break; }
+            bool hasBar = false, glowOn = (flags & 1) != 0, drop = false;
+            for (int i = 0; i < n; i++)
+            {
+                if (m.parts[i] == EmergencyBar) hasBar = true;
+                if (m.parts[i] == Under && !glowOn) drop = true;
+            }
+            int[] map = drop ? new int[n] : null;
             for (int i = 0; i < n; i++)
             {
                 int part = m.parts[i];
+                if (drop)
+                {
+                    if (part == Under) { map[i] = -1; continue; }
+                    map[i] = pos.Count;
+                }
                 var c = m.colors[i];
                 bool keep = m.fixedColors != null && i < m.fixedColors.Length && m.fixedColors[i];   // recoloured in Blender: stays as modelled
                 if (!keep) c = recolour(c);
                 if (part == EmergencyBar && !call) c.a = 0f;
                 V(m.vertices[i], Tint(part, c), new Vector4(part, 0, 0, 0), K, m.normals[i]);
             }
-            for (int k = 0; k < m.triangles.Length; k++) body.Add(i0 + m.triangles[k]);
+            if (!drop) for (int k = 0; k < m.triangles.Length; k++) body.Add(i0 + m.triangles[k]);
+            else
+                for (int k = 0; k + 2 < m.triangles.Length; k += 3)
+                {
+                    int a = map[m.triangles[k]], b = map[m.triangles[k + 1]], d = map[m.triangles[k + 2]];
+                    if (a < 0 || b < 0 || d < 0) continue;
+                    body.Add(a); body.Add(b); body.Add(d);
+                }
             if (m.lights == null) return;
             foreach (var l in m.lights)
             {
                 if (l.kind == GPolice && hasBar && !call) continue;
-                Glow(l.position, l.size, l.kind, l.color, l.facing, l.phase);
+                if (l.underglow && !glowOn) continue;
+                Glow(l.position, l.size, l.kind, recolour(l.color), l.facing, l.phase);
                 if (l.kind == GHead && (flags & 2) != 0)
                     Beam(l.position + new Vector3(0, 0, 0.04f), new Vector3(0.04f * Mathf.Sign(l.position.x), -0.07f, 1f), 26f, 0.25f, 4.2f, GBeam, BeamC);
             }

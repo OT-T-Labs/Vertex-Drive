@@ -8,6 +8,12 @@
   ran 7-9 s off the cars. The Simulate report lists every intersection with its offset (kept / new).
 - `VDBuild.Built`: an event raised after every build with the network that was built, for the assets derived from the
   export (lane markings and signals, sound). A handler that throws is logged and does not fail the build.
+- Lanes: `rankScale` (Lanes tab, "Density rank scale") multiplies a lane's density ranks, so a far lane can show all
+  its cars from a lower traffic density on and carry no reserve for busy traffic. Written to the planner JSON as
+  `rank` when below 1.
+- Model bodies: the underglow follows the car's flag (the `Under` part and the lights marked `underglow` are left out
+  on cars without it), and light sprites are recoloured per car like the body, so a halo in the glow colour takes the
+  car's glow colour.
 
 ## 0.1.2 - 2026-10-26
 

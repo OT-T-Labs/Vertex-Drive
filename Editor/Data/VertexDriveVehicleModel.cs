@@ -22,6 +22,8 @@ namespace OTTLabs.VertexDrive
         public float facing;
         [Tooltip("Blink phase (0..1).")]
         public float phase;
+        [Tooltip("The halo of the underglow: only on cars with the underglow flag.")]
+        public bool underglow;
     }
 
     [Serializable]

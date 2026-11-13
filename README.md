@@ -103,6 +103,8 @@ Every car gets a density rank. Within a lane the ranks step by the golden ratio,
 evenly along its length. The shaders draw a car while its rank is below `_TrafficDensity` (a material property; set it
 per renderer with a MaterialPropertyBlock for a quality setting). Signalled lanes keep their ranks low, so a queue never
 shows holes, and kinds marked *always shown* (a blimp) never disappear. Networks of parked cars turn density ranks off.
+A lane's **Density rank scale** (Lanes tab) multiplies its ranks: at 0.7 every car of the lane shows from a density of
+0.7 on and a higher density adds none, for far lanes that need no reserve for busy traffic.
 
 ### The clock
 
@@ -244,6 +246,10 @@ chance. Emergency bars blink on half of the ambulances and fire tenders; the res
 5. Vehicles tab, **Import pulled bodies...**: each becomes a model asset next to the vehicle set and replaces its
    variant's procedural body. Paint, roof, cargo and glow colours keep varying per car; faces you recoloured stay as
    modelled.
+
+A model follows its car's flags like a procedural body: faces of the `Under` part and lights marked *underglow* are
+left out on cars without the underglow flag, a light in the glow colour takes the car's glow colour, head lights get
+their beams.
 
 Axes: Unity (x, y, z) = Blender (-x, z, -y).
 
