@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.3 - 2026-11-13
 
 - Signals: a crossing that was signalled before keeps its phase offset when `Simulate` runs again (`redrawOffsets` in
   the signal settings draws new ones). The offsets came from the crossings' distance order, which can change with the
