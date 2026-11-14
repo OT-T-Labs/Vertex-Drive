@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.4 - 2026-11-14
 
 - Model bodies: optional texture coordinates per vertex (`VertexDriveVehicleModel.uvs`: u, v and a layer value).
   The build writes them to uv0.yzw of the body vertices (uv0.w was unused there), so a project's body shader can
