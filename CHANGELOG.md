@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- Model bodies: optional texture coordinates per vertex (`VertexDriveVehicleModel.uvs`: u, v and a layer value).
+  The build writes them to uv0.yzw of the body vertices (uv0.w was unused there), so a project's body shader can
+  sample a texture or a texture array per body without a larger vertex. The package's own body shader ignores them;
+  the Blender pull does not carry them yet.
+
 ## 0.1.3 - 2026-11-13
 
 - Signals: a crossing that was signalled before keeps its phase offset when `Simulate` runs again (`redrawOffsets` in

@@ -4,7 +4,8 @@
 // Per vehicle (the lane data texture, VDMeshWriter): A / B = lane parameters, C = (path type + 10 x lap period, speed,
 //   phase, seed), S = stops (q1, d1, q2, d2) on signalled lanes; loop lanes: x = the kind's bank scale; dock lanes: the
 //   visit's timing. The builder still collects them per vertex (uv1 / uv2 / uv3 / uv5); the writer keeps one record per car.
-// Per vertex:  colour = part colour (rgb) + emission (a)   uv0 = (part or glow kind, u, v, glow size)
+// Per vertex:  colour = part colour (rgb) + emission (a)   uv0 = (part or glow kind, u, v, glow size; bodies: a model's
+//   texture layer)
 //   uv1.x = the vehicle's record in the lane data texture
 //   uv4 = body: (vehicle kind, flags, 0, rank); glow: (facing +1 front -1 rear 0 omni, blink phase, beam length, rank)
 //   rank = density rank (0..1): the shaders show a vehicle while rank < _TrafficDensity
@@ -262,13 +263,14 @@ namespace OTTLabs.VertexDrive
         }
 
         // A model body (VertexDriveVehicleModel, e.g. pulled back from Blender): vertices with their parts, colours
-        // (recoloured per car unless fixed) and normals (zero = flat), the triangles, and the light sprites (recoloured
+        // (recoloured per car unless fixed), normals (zero = flat) and texture coordinates (u, v, layer in uv0.yzw: the
+        // package's own body shader ignores them), the triangles, and the light sprites (recoloured
         // like the body: a light in the glow colour takes the car's); head-light beams and the underglow (the Under
         // part and the lights marked underglow) follow the flags; an off-duty emergency bar goes dark with its sprites.
         public void Custom(VertexDriveVehicleModel m, Func<Color, Color> recolour, int flags, bool call)
         {
             int i0 = pos.Count, n = m.vertices.Length;
-            bool hasBar = false, glowOn = (flags & 1) != 0, drop = false;
+            bool hasBar = false, glowOn = (flags & 1) != 0, drop = false, hasUv = m.uvs != null && m.uvs.Length == n;
             for (int i = 0; i < n; i++)
             {
                 if (m.parts[i] == EmergencyBar) hasBar = true;
@@ -287,7 +289,8 @@ namespace OTTLabs.VertexDrive
                 bool keep = m.fixedColors != null && i < m.fixedColors.Length && m.fixedColors[i];   // recoloured in Blender: stays as modelled
                 if (!keep) c = recolour(c);
                 if (part == EmergencyBar && !call) c.a = 0f;
-                V(m.vertices[i], Tint(part, c), new Vector4(part, 0, 0, 0), K, m.normals[i]);
+                Vector3 t = hasUv ? m.uvs[i] : Vector3.zero;
+                V(m.vertices[i], Tint(part, c), new Vector4(part, t.x, t.y, t.z), K, m.normals[i]);
             }
             if (!drop) for (int k = 0; k < m.triangles.Length; k++) body.Add(i0 + m.triangles[k]);
             else

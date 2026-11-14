@@ -36,7 +36,8 @@ namespace OTTLabs.VertexDrive
     }
 
     /// <summary>A vehicle body as plain geometry: vertices in vehicle space (+z forward, +y up, metres), smooth normals
-    /// (zero = flat shaded by the shader), part ids and colours (rgb + emission), triangles, light sprites.</summary>
+    /// (zero = flat shaded by the shader), part ids and colours (rgb + emission), optional texture coordinates, triangles,
+    /// light sprites.</summary>
     [CreateAssetMenu(menuName = "OTT Labs/Vertex Drive/Vehicle Model", fileName = "Vehicle Model", order = 2)]
     public class VertexDriveVehicleModel : ScriptableObject
     {
@@ -46,6 +47,8 @@ namespace OTTLabs.VertexDrive
         public Vector3[] normals = new Vector3[0];
         public Color[] colors = new Color[0];
         public int[] parts = new int[0];
+        [Tooltip("Optional texture coordinates per vertex: u, v and a layer value, written to uv0.yzw of the body vertices for a body shader that samples a texture (array). Empty = none.")]
+        public Vector3[] uvs = new Vector3[0];
         [Tooltip("Colours changed in Blender: kept as modelled, never re-mapped per car.")]
         public bool[] fixedColors = new bool[0];
         public int[] triangles = new int[0];
