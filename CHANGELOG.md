@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.5 - 2026-12-02
 
 - **Rail lanes** (lane type 5) and trains. A rail is a path through control points: straight legs, every corner an arc
   of the lane's or the point's own radius in the plane of its two legs, so a path can turn, climb and dive. Trains are

@@ -10,7 +10,7 @@ symptoms:
   - the carriages hang beside or through the rail mesh in a curve
   - a train jumps where a circuit closes, or vanishes before the end of an open rail
   - a carriage clips a platform edge behind a curve
-packages: [de.ott-labs.ott-vertex-drive unreleased - branch wip/rail-lanes after 0.1.4]
+packages: [de.ott-labs.ott-vertex-drive 0.1.5]
 verified: 2026-12-02
 source: OTT Vertex Drive (two suspended monorail lines, 1576 m and 1135 m, 6 trains of 3 carriages, 4 stops; an open 673 m line with one stop out of a depot, Unity 6000.0.67f1)
 ---

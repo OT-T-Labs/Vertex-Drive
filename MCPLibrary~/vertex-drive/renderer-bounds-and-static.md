@@ -9,7 +9,7 @@ symptoms:
   - the whole traffic pops out at the edge of the view
   - traffic stands still or sits at the origin in a build
 checks: [audit/vertex_shader_bounds]
-packages: [de.ott-labs.ott-vertex-drive 0.1.4]
+packages: [de.ott-labs.ott-vertex-drive 0.1.5]
 verified: 2026-10-20
 source: OTT Vertex Drive (city traffic, lanes up to 1500 m out and -620 m down)
 ---
