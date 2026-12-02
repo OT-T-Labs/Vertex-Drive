@@ -104,6 +104,7 @@ namespace OTTLabs.VertexDrive
                 case VDLaneType.Loop: return new List<VDKindWeight> { new VDKindWeight(2, 0.4f), new VDKindWeight(0, 0.3f), new VDKindWeight(4, 0.3f) };
                 case VDLaneType.Hover: return new List<VDKindWeight> { new VDKindWeight(6, 1f) };
                 case VDLaneType.Dock: return new List<VDKindWeight> { new VDKindWeight(0, 0.5f), new VDKindWeight(1, 0.5f) };
+                case VDLaneType.Rail: return new List<VDKindWeight> { new VDKindWeight(4, 1f) };       // a set without a "train" kind: buses
                 default:
                     return new List<VDKindWeight>
                     {

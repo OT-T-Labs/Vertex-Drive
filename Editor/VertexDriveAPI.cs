@@ -175,18 +175,101 @@ namespace OTTLabs.VertexDrive
             return pop;
         }
 
-        /// <summary>Adds a lane of a type (0 line, 1 loop, 2 street, 3 hover, 4 dock) with the planner's defaults: a = start /
-        /// centre / bay, b = end / far end. Returns the lane's name and cars.</summary>
-        [McpTool("Adds a lane with the planner's defaults, populated: type 0 line / 1 loop / 2 street / 3 hover / 4 dock; a = start, centre or bay; b = end or far end.")]
+        /// <summary>Adds a lane of a type (0 line, 1 loop, 2 street, 3 hover, 4 dock, 5 rail) with the planner's defaults: a =
+        /// start / centre / bay, b = end / far end. A rail gets its points from AddRail. Returns the lane's name and cars.</summary>
+        [McpTool("Adds a lane with the planner's defaults, populated: type 0 line / 1 loop / 2 street / 3 hover / 4 dock / 5 rail (give a rail its points with AddRail); a = start, centre or bay; b = end or far end.")]
         public static string AddLane(string networkPath, int type, string name, float ax, float ay, float az, float bx, float by, float bz)
         {
             var net = Net(networkPath);
             Undo.RecordObject(net, "Add lane");
-            var l = VDFleets.CreateLane(net, (VDLaneType)Mathf.Clamp(type, 0, 4), new Vector3(ax, ay, az), new Vector3(bx, by, bz), name);
+            var l = VDFleets.CreateLane(net, (VDLaneType)Mathf.Clamp(type, 0, 5), new Vector3(ax, ay, az), new Vector3(bx, by, bz), name);
             EditorUtility.SetDirty(net);
             AssetDatabase.SaveAssets();
             return l.name + ": " + l.type + ", " + l.cars.Count + " cars";
         }
+
+        static VDLane Lane(VertexDriveNetwork net, string name)
+        {
+            var l = net.lanes.Find(x => x.name == name);
+            if (l == null) throw new ArgumentException("no lane named " + name);
+            return l;
+        }
+
+        /// <summary>Adds (or replaces) a rail lane: points = x, y, z per control point; radii = one corner radius per point
+        /// (null or 0 = cornerRadius); trains ride it at speed m/s; fade in / out metres at the ends of an open rail.</summary>
+        [McpTool("Adds or replaces a rail lane: points x,y,z per control point, radii per point (null: cornerRadius), closed circuit or open, speed m/s, fade in / out metres at an open rail's ends, stop ramp s, swing 0..1, wheelbase m.")]
+        public static string AddRail(string networkPath, string name, float[] points, float[] radii, float cornerRadius, bool closed, float speed,
+                                     float fadeIn, float fadeOut, float stopRamp, float swing, float wheelbase)
+        {
+            var net = Net(networkPath);
+            if (points == null || points.Length < 6) return "a rail needs at least two points (x, y, z each)";
+            Undo.RecordObject(net, "Add rail");
+            var l = net.lanes.Find(x => x.name == name && x.type == VDLaneType.Rail) ?? net.AddLane(VDLaneType.Rail, name);
+            l.points.Clear(); l.radii.Clear();
+            for (int i = 0; i + 2 < points.Length; i += 3) l.points.Add(new Vector3(points[i], points[i + 1], points[i + 2]));
+            if (radii != null) l.radii.AddRange(radii);
+            l.cornerRadius = cornerRadius;
+            l.closed = closed;
+            l.speed = l.baseSpeed = Mathf.Max(speed, 0.1f);
+            l.b = new Vector4(Mathf.Max(fadeIn, 0f), Mathf.Max(fadeOut, 0f), Mathf.Max(stopRamp, 0.5f), Mathf.Max(swing, 0f));
+            if (wheelbase > 0f) l.wheelbase = wheelbase;
+            EditorUtility.SetDirty(net);
+            AssetDatabase.SaveAssets();
+            var p = VDRail.Path(l);
+            return string.Format(CI, "{0}: rail of {1} control points, {2:F1} m, {3} path points{4}", l.name, l.points.Count, p.length, p.pts.Length, p.warning.Length > 0 ? " - " + p.warning : "");
+        }
+
+        /// <summary>Sets a rail lane's stops: stops = x, y, z, dwell seconds per stop (the train's front stands where the path
+        /// comes closest to the point); names optional.</summary>
+        [McpTool("Sets a rail lane's stops: x,y,z,dwell seconds per stop (the train's front stands where the path comes closest), names optional; then fits the lap (hidden = seconds out of sight per lap on an open rail).")]
+        public static string SetRailStops(string networkPath, string laneName, float[] stops, string[] names, float hidden)
+        {
+            var net = Net(networkPath);
+            var l = Lane(net, laneName);
+            Undo.RecordObject(net, "Rail stops");
+            l.stops.Clear();
+            if (stops != null)
+                for (int i = 0; i + 3 < stops.Length; i += 4)
+                    l.stops.Add(new VDRailStop { at = new Vector3(stops[i], stops[i + 1], stops[i + 2]), dwell = stops[i + 3], name = names != null && i / 4 < names.Length ? names[i / 4] : "" });
+            string r = VDRail.FitLap(l, hidden);
+            EditorUtility.SetDirty(net);
+            AssetDatabase.SaveAssets();
+            return r;
+        }
+
+        /// <summary>Puts trains on a rail lane: `trains` of `carriages` each, evenly over the lap, of the vehicle kind named
+        /// kindName with forced body variants for the front, middle and rear carriage (-1 = from the seed); paint and glow
+        /// as r, g, b (null = from the set's palettes).</summary>
+        [McpTool("Puts trains on a rail lane: trains x carriages, pitch m between carriage middles, vehicle kind by name, body variants for front / middle / rear (-1 from the seed), paint and glow rgb (null: the set's palettes); fits the lap again.")]
+        public static string PopulateRail(string networkPath, string laneName, int trains, int carriages, float pitch, string kindName,
+                                          int headVariant, int midVariant, int tailVariant, float[] paint, float[] glow)
+        {
+            var net = Net(networkPath);
+            var l = Lane(net, laneName);
+            if (net.vehicles == null) return "no vehicle set";
+            int kind = net.vehicles.kinds.FindIndex(k => k.name == kindName);
+            if (kind < 0) return "no vehicle kind named " + kindName;
+            Undo.RecordObject(net, "Populate rail");
+            var f = l.fleet;
+            f.trains = Mathf.Max(1, trains); f.carriages = Mathf.Max(1, carriages); f.pitch = Mathf.Max(1f, pitch);
+            f.headVariant = headVariant; f.midVariant = midVariant; f.tailVariant = tailVariant;
+            f.mix = new System.Collections.Generic.List<VDKindWeight> { new VDKindWeight(kind, 1f) };
+            f.seed = l.id;
+            l.cars.RemoveAll(c => !c.locked);
+            string r = VDFleets.Populate(net, l);
+            foreach (var c in l.cars)
+            {
+                if (paint != null && paint.Length >= 3) c.paint = new Color(paint[0], paint[1], paint[2], 1f);
+                if (glow != null && glow.Length >= 3) c.glow = new Color(glow[0], glow[1], glow[2], 1f);
+            }
+            r += "; " + VDRail.FitLap(l);
+            EditorUtility.SetDirty(net);
+            AssetDatabase.SaveAssets();
+            return r;
+        }
+
+        [McpTool("A rail lane's dense path as the shader walks it: 'n points, length' then x,y,z,metres per line, stops as 'stop metres delay'.")]
+        public static string RailPath(string networkPath, string laneName) => VDRail.Dump(Lane(Net(networkPath), laneName));
 
         /// <summary>Removes every lane with this name.</summary>
         [McpTool("Removes every lane with this name.")]

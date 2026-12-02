@@ -32,10 +32,12 @@ namespace OTTLabs.VertexDrive
         static float Sat(float x) => Mathf.Clamp01(x);
 
         /// <summary>Integrated delay of one stop (VertexDrive.cginc stopDelay).</summary>
-        public static float StopDelay(float tau, float ta, float d, ref float rate, ref float brake)
+        public static float StopDelay(float tau, float ta, float d, ref float rate, ref float brake) => StopDelay(tau, ta, d, StopRamp, ref rate, ref brake);
+
+        /// <summary>The same with the ramp as a parameter (rail lanes: VertexDrive.cginc stopDelayW).</summary>
+        public static float StopDelay(float tau, float ta, float d, float w, ref float rate, ref float brake)
         {
             if (d <= 0f) return 0f;
-            const float w = StopRamp;
             float p = Mathf.Min(1f, d / w), lp = Mathf.Max(d - w, 0f);
             float x = tau - (ta + Mathf.Min(d, w) * 0.5f - w);
             if (x <= 0f) return 0f;
@@ -47,7 +49,9 @@ namespace OTTLabs.VertexDrive
         }
 
         /// <summary>The frame of a car with lane data A, B, C (type + 10 x lap, speed, phase, seed), S at time t.</summary>
-        public static VDFrame Frame(Vector4 A, Vector4 B, Vector4 C, Vector4 S, float t)
+        /// <param name="rail">Rail lanes (type 5): the lane's path (VDRail.Path) - the shader reads it from the lane data
+        /// texture, where A.x points.</param>
+        public static VDFrame Frame(Vector4 A, Vector4 B, Vector4 C, Vector4 S, float t, VDRailPath rail = null)
         {
             var o = new VDFrame();
             float lap = Mathf.Floor(C.x / 10f);
@@ -55,7 +59,39 @@ namespace OTTLabs.VertexDrive
             Vector3 f = Vector3.forward, p = Vector3.zero;
             float roll = 0f;
             o.fade = 1f; o.spd = Mathf.Abs(spd); o.brake = 0f; o.park = 0f;
-            if (type < 0.5f || (type > 1.5f && type < 2.5f))
+            if (type > 4.5f)
+            {
+                // 5 rail: the train's front is at sT, this carriage S.x behind it, its bogies S.y before and behind its middle
+                if (rail == null || rail.pts.Length < 2) { o.fade = 0f; }
+                else
+                {
+                    float L = rail.length, w = Mathf.Max(B.z, 0.5f), sT, rate = 0f;
+                    if (lap > 0.5f)
+                    {
+                        float tau = Frac(ph + t * Rate(1f / lap)) * lap, lost = 0f;
+                        for (int k = 0; k < rail.stopS.Length && k < VDRail.MaxStops; k++)
+                            lost += StopDelay(tau, rail.stopS[k] / spd + rail.stopBefore[k], rail.stopDelay[k], w, ref rate, ref o.brake);
+                        sT = spd * (tau - lost);
+                        o.spd = spd * Sat(1f - rate);
+                    }
+                    else sT = Frac(ph + t * Rate(spd / Mathf.Max(L, 1e-3f))) * L;
+                    float s = sT - S.x, a = S.y;
+                    bool closed = S.z > 0.5f;
+                    if (closed) s -= L * Mathf.Floor(s / L);
+                    else o.fade = Smooth(0f, Mathf.Max(B.x, 0.01f), s) * Smooth(0f, Mathf.Max(B.y, 0.01f), L - s);
+                    float s1 = s + a, s2 = s - a;
+                    if (closed) { s1 -= L * Mathf.Floor(s1 / L); s2 -= L * Mathf.Floor(s2 / L); }
+                    var rp = new VDRailPath { pts = rail.pts, s = rail.s, length = L, closed = false };       // already wrapped: clamp only
+                    var p1 = rp.Point(s1); var p2 = rp.Point(s2); var pm = rp.Point(s);
+                    p = (p1 + p2) * 0.5f;
+                    f = (p1 - p2 + new Vector3(0f, 0f, 1e-5f)).normalized;
+                    var side = Vector3.Cross(Vector3.up, f).normalized;
+                    float sag = Vector3.Dot(pm - p, side);
+                    float kappa = 2f * sag / Mathf.Max(a * a, 0.01f);
+                    roll = Mathf.Clamp(o.spd * o.spd * kappa / 9.81f, -0.3f, 0.3f) * B.w;
+                }
+            }
+            else if (type < 0.5f || (type > 1.5f && type < 2.5f))
             {
                 float street = type > 1.5f ? 1f : 0f;
                 float L = A.w;
@@ -206,7 +242,14 @@ namespace OTTLabs.VertexDrive
         {
             A = lane.a; B = lane.b;
             C = new Vector4((int)lane.type + 10f * lane.lapPeriod, lane.speed, car.phase, car.seed);
-            if (lane.type == VDLaneType.Dock) S = lane.dockTimes;
+            if (lane.type == VDLaneType.Rail)
+            {
+                // A.x = where the path stands in the lane data texture: the writer fills it in (VDMeshWriter.Fill)
+                var rp = VDRail.Path(lane);
+                A = new Vector4(0f, rp.pts.Length, rp.length, rp.stopS.Length);
+                S = new Vector4(car.offset, lane.wheelbase * 0.5f, rp.closed ? 1f : 0f, 0f);
+            }
+            else if (lane.type == VDLaneType.Dock) S = lane.dockTimes;
             else if (lane.type == VDLaneType.Loop) S = new Vector4(set != null && set.kinds.Count > 0 ? set.Kind(car.kind).bankScale : 1f, 0f, 0f, 0f);
             else S = car.stops;
         }
@@ -214,7 +257,7 @@ namespace OTTLabs.VertexDrive
         public static VDFrame CarFrame(VDLane lane, VDCar car, VertexDriveVehicleSet set, float t)
         {
             LaneData(lane, car, set, out var A, out var B, out var C, out var S);
-            return Frame(A, B, C, S, t);
+            return Frame(A, B, C, S, t, lane.type == VDLaneType.Rail ? VDRail.Path(lane) : null);
         }
 
         /// <summary>The lane's path as a polyline (lines / streets: start to end; loops: the rounded rectangle, closed;
@@ -252,6 +295,9 @@ namespace OTTLabs.VertexDrive
                 }
                 case VDLaneType.Dock:
                     pts.Add(lane.Far); pts.Add(lane.Bay + Vector3.up * lane.HoverHeight); pts.Add(lane.Bay);
+                    break;
+                case VDLaneType.Rail:
+                    pts.AddRange(VDRail.Path(lane).pts);
                     break;
             }
             return pts;

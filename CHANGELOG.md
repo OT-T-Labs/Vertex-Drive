@@ -1,5 +1,25 @@
 # Changelog
 
+## Unreleased
+
+- **Rail lanes** (lane type 5) and trains. A rail is a path through control points: straight legs, every corner an arc
+  of the lane's or the point's own radius in the plane of its two legs, so a path can turn, climb and dive. Trains are
+  rows of carriages that share one phase and differ in their offset behind the train's front; they stand at the lane's
+  stops (up to 6, each a point on the rail and a dwell time) and keep their length while they brake and pull away. A
+  carriage keeps two points on the path, half the wheelbase before and behind its middle: it follows every curve and
+  grade and swings out in a turn by the speed it really has. Open rails hide their trains before the start and past
+  the end, circuits close without a seam; `Fit lap` finds the lap period (and a circuit's speed).
+- The lane data texture holds a rail's dense path once per lane behind the vehicle records (stops, then points); the
+  vertex shader finds a point by a binary search. Networks without rails build bit for bit as before.
+- Planner: the rail add tool (click its two ends, then insert points), handles for control points and stops, the Lanes tab's rail
+  details, train fleets in the Cars tab (trains, carriages, pitch, front / middle / rear variant). A train shares one
+  density rank.
+- `VertexDriveAPI.AddRail`, `SetRailStops`, `PopulateRail`, `RailPath`; the planner JSON carries rails (`pts`, `radius`,
+  `radii`, `closed`, `wheelbase`, `stops`, `stopNames`, cars `off` and `variant`).
+- Validate checks a rail's path, the room before and between its stops and its lap period; Check clearance sweeps
+  every carriage's real body along the path, between its bogies and swung out in the curves.
+- No procedural train body yet: a rail's fleet needs a kind whose variants are model bodies.
+
 ## 0.1.4 - 2026-11-14
 
 - Model bodies: optional texture coordinates per vertex (`VertexDriveVehicleModel.uvs`: u, v and a layer value).

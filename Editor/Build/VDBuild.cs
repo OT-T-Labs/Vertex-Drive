@@ -152,7 +152,8 @@ namespace OTTLabs.VertexDrive
         /// <summary>Density rank (0..1) per car of every lane in `lanes` (the build's lane order): within a lane the cars
         /// (by phase) take golden-ratio steps from a per-lane offset, so any density thins every lane evenly along its
         /// length; signalled lanes stay below signalledRankScale (shown at every density but off: a thinned queue shows
-        /// holes); a lane's own rankScale multiplies its ranks; kinds marked alwaysShown get 0.</summary>
+        /// holes); a lane's own rankScale multiplies its ranks; kinds marked alwaysShown get 0. On a rail lane the
+        /// carriages of one train (one phase) share a rank: a train shows whole or not at all.</summary>
         public static float[][] Ranks(VertexDriveNetwork net, List<VDLane> lanes)
         {
             var set = net.vehicles;
@@ -166,12 +167,16 @@ namespace OTTLabs.VertexDrive
                 for (int k = 0; k < cars.Count; k++) order.Add(k);
                 order.Sort((x, y) => cars[x].phase.CompareTo(cars[y].phase));
                 float offset = Mathf.Repeat(li * 0.7548777f, 1f);
-                float scale = (lanes[li].lapPeriod > 0f ? net.build.signalledRankScale : 1f) * lanes[li].RankScale;
-                for (int k = 0; k < order.Count; k++)
+                bool rail = lanes[li].type == VDLaneType.Rail;
+                float scale = (lanes[li].lapPeriod > 0f && !rail ? net.build.signalledRankScale : 1f) * lanes[li].RankScale;
+                int step = -1;
+                float lastPhase = float.NaN;
+                for (int q = 0; q < order.Count; q++)
                 {
-                    var car = cars[order[k]];
+                    var car = cars[order[q]];
+                    if (!rail || car.phase != lastPhase) { step++; lastPhase = car.phase; }
                     bool always = set != null && set.Kind(car.kind).alwaysShown;
-                    ranks[li][order[k]] = always ? 0f : scale * Mathf.Repeat(offset + k * 0.618034f, 1f);
+                    ranks[li][order[q]] = always ? 0f : scale * Mathf.Repeat(offset + step * 0.618034f, 1f);
                 }
             }
             return ranks;
@@ -191,7 +196,14 @@ namespace OTTLabs.VertexDrive
             b.A = lane.a;
             b.B = lane.b;
             b.C = new Vector4((int)lane.type + 10f * lane.lapPeriod, lane.speed, car.phase, car.seed);
-            if (lane.type == VDLaneType.Dock) b.S = lane.dockTimes;
+            if (lane.type == VDLaneType.Rail)
+            {
+                // rails: the lane's path goes into the lane data once (VDMeshWriter.Fill); A.x = its number until then
+                var rp = VDRail.Path(lane);
+                b.A = new Vector4(b.Rail(lane, rp), rp.pts.Length, rp.length, rp.stopS.Length);
+                b.S = new Vector4(car.offset, lane.wheelbase * 0.5f, rp.closed ? 1f : 0f, 0f);
+            }
+            else if (lane.type == VDLaneType.Dock) b.S = lane.dockTimes;
             else if (lane.type == VDLaneType.Loop) b.S = new Vector4(set.Kind(car.kind).bankScale, 0f, 0f, 0f);   // loops: S.x = bank scale
             else b.S = car.stops;
             b.K = new Vector4(car.kind, (int)car.flags, 0, 0);

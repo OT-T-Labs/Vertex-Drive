@@ -37,6 +37,15 @@ namespace OTTLabs.VertexDrive
                     f.mode = VDFleetMode.Platoons;
                     f.spacing = Mathf.Max(15f, lane.LapLength / cars - 5f);
                     break;
+                case VDLaneType.Rail:
+                {
+                    var phases = new HashSet<float>();
+                    foreach (var c in lane.cars) phases.Add(c.phase);
+                    f.mode = VDFleetMode.Evenly;
+                    f.trains = Mathf.Max(1, phases.Count);
+                    f.carriages = Mathf.Max(1, lane.cars.Count / f.trains);
+                    break;
+                }
                 default:
                     f.mode = VDFleetMode.Evenly;
                     f.count = Mathf.Max(1, lane.cars.Count);
@@ -84,6 +93,24 @@ namespace OTTLabs.VertexDrive
             if (f.mix.Count == 0) return lane.name + ": no vehicle mix";
             switch (lane.type)
             {
+                case VDLaneType.Rail:
+                {
+                    // trains: evenly over the lap, every carriage of a train with the train's phase, seed and looks, the
+                    // first carriage's middle half a pitch behind the train's front
+                    int trains = Mathf.Max(1, f.trains), n = Mathf.Max(1, f.carriages);
+                    for (int t = 0; t < trains; t++)
+                    {
+                        var proto = NewCar(set, PickKind(f.mix, rng), (float)t / trains, rng);
+                        for (int c = 0; c < n; c++)
+                        {
+                            var car = proto.Clone();
+                            car.offset = f.pitch * (c + 0.5f);
+                            car.variant = c == 0 ? f.headVariant : (c == n - 1 ? f.tailVariant : f.midVariant);
+                            made.Add(car);
+                        }
+                    }
+                    break;
+                }
                 case VDLaneType.Line:
                 case VDLaneType.Street:
                     if (f.mode == VDFleetMode.Platoons)
@@ -118,7 +145,7 @@ namespace OTTLabs.VertexDrive
             lane.cars.Clear();
             lane.cars.AddRange(keep);
             lane.cars.AddRange(made);
-            lane.cars.Sort((x, y) => x.phase.CompareTo(y.phase));
+            lane.cars.Sort((x, y) => x.phase != y.phase ? x.phase.CompareTo(y.phase) : x.offset.CompareTo(y.offset));
             return string.Format("{0}: {1} cars ({2} kept)", lane.name, lane.cars.Count, keep.Count);
         }
 
@@ -162,6 +189,14 @@ namespace OTTLabs.VertexDrive
                     l.fleet.mode = VDFleetMode.Evenly;
                     l.fleet.count = 1;
                     break;
+                case VDLaneType.Rail:
+                    if ((b - a).magnitude < 1f) b = a + Vector3.forward * 200f;
+                    l.points.Add(a); l.points.Add(b);
+                    l.b = new Vector4(30f, 30f, 6f, 0.35f);                     // fade in, fade out, stop ramp, swing
+                    l.speed = l.baseSpeed = 14f;
+                    l.fleet.mode = VDFleetMode.Evenly;
+                    l.fleet.trains = 1;
+                    break;
                 case VDLaneType.Dock:
                     l.a = new Vector4(a.x, a.y, a.z, 0f);
                     if ((b - a).magnitude < 1f) b = a + new Vector3(0f, 20f, 150f);
@@ -173,9 +208,15 @@ namespace OTTLabs.VertexDrive
                     break;
             }
             l.fleet.mix = VDClassic.DefaultMix(type);
+            if (type == VDLaneType.Rail && net.vehicles != null)
+            {
+                int train = net.vehicles.kinds.FindIndex(k => k.name == "train");
+                if (train >= 0) l.fleet.mix = new List<VDKindWeight> { new VDKindWeight(train, 1f) };
+            }
             if (net.vehicles != null) l.fleet.mix.RemoveAll(m => m.kind >= net.vehicles.kinds.Count);
             l.fleet.seed = l.id;
             if (net.vehicles != null && l.fleet.mix.Count > 0) Populate(net, l);
+            if (type == VDLaneType.Rail) VDRail.FitLap(l);
             return l;
         }
 
@@ -220,7 +261,7 @@ namespace OTTLabs.VertexDrive
             int changed = 0;
             foreach (var l in net.lanes)
             {
-                if (l.type == VDLaneType.Hover || l.type == VDLaneType.Dock) continue;
+                if (l.type == VDLaneType.Hover || l.type == VDLaneType.Dock || l.type == VDLaneType.Rail) continue;
                 if (l.baseSpeed <= 0f) l.baseSpeed = l.speed;
                 if (l.lapPeriod > 0f) continue;
                 float v = (float)Math.Round(l.baseSpeed * factor[l], 3);

@@ -18,6 +18,7 @@ namespace OTTLabs.VertexDrive
         static readonly Color[] TypeColours =
         {
             new Color(0.25f, 0.85f, 1f), new Color(1f, 0.35f, 0.9f), new Color(1f, 0.6f, 0.2f), new Color(0.4f, 1f, 0.45f), new Color(1f, 0.9f, 0.25f),
+            new Color(1f, 0.45f, 0.35f),
         };
         static readonly BoxBoundsHandle BoxHandle = new BoxBoundsHandle();
         static readonly List<Vector3> Segs = new List<Vector3>(40000);
@@ -33,7 +34,7 @@ namespace OTTLabs.VertexDrive
                 case VertexDrivePlanner.ColourMode.Signals:
                     return l.Signalled ? new Color(1f, 0.25f, 0.2f) : (l.Straight ? new Color(0.5f, 0.55f, 0.6f) : new Color(0.3f, 0.32f, 0.35f));
                 default:
-                    return TypeColours[Mathf.Clamp((int)l.type, 0, 4)];
+                    return TypeColours[Mathf.Clamp((int)l.type, 0, TypeColours.Length - 1)];
             }
         }
 
@@ -227,6 +228,38 @@ namespace OTTLabs.VertexDrive
                     Handles.DrawLine(l.Bay, l.Bay + f * 4f);
                     break;
                 }
+                case VDLaneType.Rail:
+                {
+                    // chevrons along the way the trains run, a tick and the name at every stop, the control polygon when selected
+                    var rp = VDRail.Path(l);
+                    float step = Mathf.Max(rp.length / 14f, 30f);
+                    for (float s = step * 0.5f; s < rp.length; s += step)
+                    {
+                        var p = rp.Point(s); var d = (rp.Point(s + 1f) - p).normalized;
+                        if (d.sqrMagnitude < 0.5f) continue;
+                        var side = Vector3.Cross(Vector3.up, d).normalized;
+                        Handles.DrawLine(p, p - d * 5f + side * 3f);
+                        Handles.DrawLine(p, p - d * 5f - side * 3f);
+                    }
+                    for (int k = 0; k < rp.stopS.Length; k++)
+                    {
+                        var p = rp.Point(rp.stopS[k]); var d = (rp.Point(rp.stopS[k] + 1f) - rp.Point(rp.stopS[k] - 1f)).normalized;
+                        var side = Vector3.Cross(Vector3.up, d).normalized;
+                        Handles.color = new Color(1f, 1f, 1f, 0.9f);
+                        Handles.DrawLine(p - side * 4f, p + side * 4f);
+                        Handles.DrawWireDisc(p, Vector3.up, 2f);
+                        string nm = l.stops[rp.stopIndex[k]].name;
+                        Handles.Label(p + side * 4f, "  " + (string.IsNullOrEmpty(nm) ? "stop " + (k + 1) : nm));
+                    }
+                    if (sel && l.points.Count >= 2)
+                    {
+                        Handles.color = new Color(c.r, c.g, c.b, 0.35f);
+                        var poly = new List<Vector3>(l.points);
+                        if (rp.closed) poly.Add(l.points[0]);
+                        Handles.DrawPolyLine(poly.ToArray());
+                    }
+                    break;
+                }
             }
         }
 
@@ -247,9 +280,10 @@ namespace OTTLabs.VertexDrive
             }
         }
 
-        static void Box(Vector3 c, Vector3 f, Vector3 u, Vector3 r, Vector4 size, float fade)
+        static void Box(Vector3 c, Vector3 f, Vector3 u, Vector3 r, Vector4 size, float fade, float bottom = 0f)
         {
-            float zf = size.x * fade, zr = size.y * fade, hx = size.z * fade, y0 = 0f, y1 = size.w * fade;
+            float zf = size.x * fade, zr = size.y * fade, hx = size.z * fade, y0 = Mathf.Min(bottom, 0f) * fade, y1 = size.w * fade;
+            if (bottom < 0f && size.w < 0f) y0 = bottom * fade;                 // a body that hangs under its lane (a suspended carriage)
             var p = new Vector3[8];
             int k = 0;
             for (int yy = 0; yy < 2; yy++)
@@ -284,7 +318,8 @@ namespace OTTLabs.VertexDrive
                     var fr = VDMotion.CarFrame(l, car, set, t);
                     if (fr.fade < 0.05f) continue;
                     Segs.Clear();
-                    Box(fr.p, fr.f, fr.u, fr.r, SizeOf(set, car.kind), fr.fade);
+                    if (l.type == VDLaneType.Rail) Box(fr.p, fr.f, fr.u, fr.r, VDBuild.CarSize(set, l, car), fr.fade, VDBuild.CarBottom(set, l, car));
+                    else Box(fr.p, fr.f, fr.u, fr.r, SizeOf(set, car.kind), fr.fade);
                     if (!byKind.TryGetValue(car.kind, out var list)) byKind[car.kind] = list = new List<Vector3>();
                     list.AddRange(Segs);
                     shown++;
@@ -411,6 +446,39 @@ namespace OTTLabs.VertexDrive
                     Handles.Label(l.Far, "  far end");
                     break;
                 }
+                case VDLaneType.Rail:
+                {
+                    // a position handle on every control point, a slider on every stop (along the path)
+                    for (int i = 0; i < l.points.Count; i++)
+                    {
+                        EditorGUI.BeginChangeCheck();
+                        var p = Handles.PositionHandle(l.points[i], Quaternion.identity);
+                        if (EditorGUI.EndChangeCheck())
+                        {
+                            w.Record("Move rail point");
+                            l.points[i] = Snap(w, p, float.NaN);
+                            w.Changed();
+                        }
+                        Handles.Label(l.points[i], "  " + i);
+                    }
+                    var rp = VDRail.Path(l);
+                    for (int k = 0; k < l.stops.Count; k++)
+                    {
+                        float s = rp.Project(l.stops[k].at);
+                        var at = rp.Point(s); var d = (rp.Point(s + 1f) - rp.Point(s - 1f)).normalized;
+                        if (d.sqrMagnitude < 0.5f) continue;
+                        Handles.color = Color.white;
+                        EditorGUI.BeginChangeCheck();
+                        var moved = Handles.Slider(at, d, HandleUtility.GetHandleSize(at) * 0.12f, Handles.CubeHandleCap, 0f);
+                        if (EditorGUI.EndChangeCheck())
+                        {
+                            w.Record("Move stop");
+                            l.stops[k].at = rp.Point(rp.Project(moved));
+                            w.Changed();
+                        }
+                    }
+                    break;
+                }
             }
         }
 
@@ -450,7 +518,7 @@ namespace OTTLabs.VertexDrive
             if (e.type == EventType.MouseDown && e.button == 1) { w.CancelAdd(); e.Use(); return; }
             if (ok && e.type == EventType.Repaint)
             {
-                Handles.color = TypeColours[Mathf.Clamp(w.addType, 0, 4)];
+                Handles.color = TypeColours[Mathf.Clamp(w.addType, 0, TypeColours.Length - 1)];
                 float s = HandleUtility.GetHandleSize(p) * 0.25f;
                 Handles.DrawLine(p - Vector3.right * s, p + Vector3.right * s);
                 Handles.DrawLine(p - Vector3.forward * s, p + Vector3.forward * s);
@@ -461,7 +529,7 @@ namespace OTTLabs.VertexDrive
             if (ok && e.type == EventType.MouseDown && e.button == 0 && !e.alt)
             {
                 var type = (VDLaneType)w.addType;
-                bool twoPoints = type == VDLaneType.Line || type == VDLaneType.Street || type == VDLaneType.Dock;
+                bool twoPoints = type == VDLaneType.Line || type == VDLaneType.Street || type == VDLaneType.Dock || type == VDLaneType.Rail;
                 if (twoPoints && !w.addFirst.HasValue) w.addFirst = p;
                 else
                 {
@@ -508,7 +576,7 @@ namespace OTTLabs.VertexDrive
             if (w.addType >= 0)
             {
                 var t = (VDLaneType)w.addType;
-                bool two = t == VDLaneType.Line || t == VDLaneType.Street || t == VDLaneType.Dock;
+                bool two = t == VDLaneType.Line || t == VDLaneType.Street || t == VDLaneType.Dock || t == VDLaneType.Rail;
                 string where = t == VDLaneType.Dock && !w.addFirst.HasValue ? "on the surface under the cursor" : "on y " + w.workingAltitude.ToString("F0");
                 text += "\n<color=#ffd24a>Add " + t + ": click " + (two ? (w.addFirst.HasValue ? (t == VDLaneType.Dock ? "the far end (or Plan approach later)" : "the end") : (t == VDLaneType.Dock ? "the bay" : "the start")) : "the centre")
                       + " " + where + "   (shift: keep adding, Esc / right click: stop)</color>";

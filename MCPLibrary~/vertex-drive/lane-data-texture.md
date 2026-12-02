@@ -22,7 +22,8 @@ the source material do not reach the copy until the next build.
 ## Cause
 Each vertex keeps only the index of its car's record in `uv1.x`; the record (lane parameters A, B, path type, period,
 speed, phase, seed, stops) is a `<mesh name> Lanes` Texture2D stored inside the mesh asset and bound to the renderer's
-materials as `_VDData`. A texture belongs to one mesh, so a material can serve one build. When a material already holds
+materials as `_VDData`. A rail lane's dense path lies once per lane behind the records (its stops, then its points).
+A texture belongs to one mesh, so a material can serve one build. When a material already holds
 another build's texture, the build gives this renderer a copy next to the material and binds that.
 
 ## Fix

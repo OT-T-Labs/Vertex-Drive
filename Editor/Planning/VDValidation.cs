@@ -101,6 +101,9 @@ namespace OTTLabs.VertexDrive
                         if (l.lapPeriod > 0f && visit > l.lapPeriod) Add(issues, VDSeverity.Error, l, string.Format(CI, "the visit ({0:F0} s) is longer than the period ({1:F0} s)", visit, l.lapPeriod));
                         if (Mathf.Min(Mathf.Min(l.dockTimes.x, l.dockTimes.y), Mathf.Min(l.dockTimes.z, l.dockTimes.w)) <= 0f) Add(issues, VDSeverity.Error, l, "dock times must be positive");
                         break;
+                    case VDLaneType.Rail:
+                        RailChecks(issues, l);
+                        break;
                 }
                 if (l.cars.Count == 0) Add(issues, VDSeverity.Info, l, "no cars");
                 foreach (var c in l.cars)
@@ -128,6 +131,47 @@ namespace OTTLabs.VertexDrive
                     cl.c.x, cl.y, cl.c.y, string.Join(", ", cl.lanes.ConvertAll(x => x.name))), new Vector3(cl.c.x, cl.y, cl.c.y));
             }
             return issues;
+        }
+
+        // a rail lane: its path, its stops against the schedule the shader plays, its lap period
+        static void RailChecks(List<VDIssue> issues, VDLane l)
+        {
+            if (l.points.Count < 2) { Add(issues, VDSeverity.Error, l, "a rail needs at least two control points"); return; }
+            if (l.closed && l.points.Count < 3) Add(issues, VDSeverity.Error, l, "a closed rail needs at least three control points");
+            if (l.speed <= 0f) { Add(issues, VDSeverity.Error, l, "speed must be positive (reverse the control points to run the other way)"); return; }
+            if (l.wheelbase <= 0.1f) Add(issues, VDSeverity.Error, l, "wheelbase must be positive (the two points a carriage keeps on the rail)");
+            var p = VDRail.Path(l);
+            if (p.warning.Length > 0) Add(issues, VDSeverity.Warning, l, p.warning);
+            if (p.length < 1f) { Add(issues, VDSeverity.Error, l, "path shorter than 1 m"); return; }
+            float w = p.ramp, v = l.speed;
+            for (int k = 0; k < p.stopS.Length; k++)
+            {
+                float from = k == 0 ? 0f : p.stopS[k - 1];
+                if (k == 0 && p.stopS[0] / v < w * 0.5f)
+                    Add(issues, VDSeverity.Warning, l, string.Format(CI, "the first stop lies {0:F0} m from the start: the train has to brake before it is on the rail (needs {1:F0} m)", p.stopS[0], v * w * 0.5f));
+                if (k > 0 && (p.stopS[k] - from) / v < w)
+                    Add(issues, VDSeverity.Warning, l, string.Format(CI, "stops {0} and {1} are {2:F0} m apart: the train brakes for the second before it has pulled away from the first (needs {3:F0} m)", k, k + 1, p.stopS[k] - from, v * w));
+            }
+            float run = p.length / v + p.TotalDelay;
+            if (l.lapPeriod <= 0f)
+            {
+                if (p.stopS.Length > 0) Add(issues, VDSeverity.Error, l, "stops need a lap period (Fit lap)");
+                return;
+            }
+            if (Mathf.Abs(l.lapPeriod - Mathf.Round(l.lapPeriod)) > 1e-3f) Add(issues, VDSeverity.Error, l, "the lap period must be whole seconds (the lane data packs it with the path type)");
+            if (p.closed)
+            {
+                if (Mathf.Abs(run - l.lapPeriod) > 0.02f)
+                    Add(issues, VDSeverity.Error, l, string.Format(CI, "run plus stops ({0:F2} s) is not the lap period ({1:F0} s): the train jumps where the circuit closes (Fit lap)", run, l.lapPeriod));
+                if (p.stopS.Length > 0 && (p.length - p.stopS[p.stopS.Length - 1]) / v < w * 0.5f)
+                    Add(issues, VDSeverity.Warning, l, "the last stop lies too close to the circuit's first control point: start the circuit on a stretch between stations");
+            }
+            else if (run + VDRail.TrainLength(l) / v > l.lapPeriod + 0.01f)
+                Add(issues, VDSeverity.Error, l, string.Format(CI, "the run ({0:F0} s with the train's own length) is longer than the lap period ({1:F0} s): trains vanish before the end (Fit lap)", run + VDRail.TrainLength(l) / v, l.lapPeriod));
+            float cycles = VDMotion.ClockPeriod / l.lapPeriod;
+            if (Mathf.Abs(cycles - Mathf.Round(cycles)) > 1e-3f)
+                Add(issues, VDSeverity.Info, l, string.Format(CI, "lap period {0:F0} s does not divide the clock period: trains run {1:F1} % off their speed", l.lapPeriod,
+                    100f * (VDMotion.Rate(1f / l.lapPeriod) * l.lapPeriod - 1f)));
         }
 
         public static string Report(List<VDIssue> issues)
@@ -347,6 +391,32 @@ namespace OTTLabs.VertexDrive
                     if (l.HoverHeight + body.top > cs.padClearance) yield return DescentBox(l, body, cs);
                     if (len > 1e-3f)
                         foreach (var b in LiftAndTurnBoxes(l, body, cs, Mathf.Atan2(-d.x, -d.z))) yield return b;
+                    break;
+                }
+                case VDLaneType.Rail:
+                {
+                    // the carriages' real bodies (they hang under the path or ride on it) along the path, as the shader
+                    // holds them: between the two bogies, swung out in the curves by the lane's speed
+                    var body = LaneBody(l, cs, set);
+                    var path = VDRail.Path(l);
+                    if (path.pts.Length < 2) break;
+                    float m = Mathf.Max(0f, cs.bodyMargin), a = Mathf.Max(l.wheelbase * 0.5f, 0.1f);
+                    float bottom = body.bottom - m, top = body.top + m;
+                    var half = new Vector3(body.halfWidth + m, Mathf.Max(0.01f, (top - bottom) * 0.5f), step * 0.5f + 0.1f);
+                    for (float s = 0f; s <= path.length; s += step)
+                    {
+                        var p1 = path.Point(Mathf.Min(s + a, path.closed ? s + a : path.length));
+                        var p2 = path.Point(Mathf.Max(s - a, path.closed ? s - a : 0f));
+                        var f = p1 - p2;
+                        if (f.sqrMagnitude < 1e-6f) continue;
+                        f.Normalize();
+                        var centre = (p1 + p2) * 0.5f;
+                        var side = Vector3.Cross(Vector3.up, f).normalized;
+                        float kappa = 2f * Vector3.Dot(path.Point(s) - centre, side) / (a * a);
+                        float roll = Mathf.Clamp(l.speed * l.speed * kappa / 9.81f, -0.3f, 0.3f) * l.RailSwing;
+                        var rot = Quaternion.AngleAxis(roll * Mathf.Rad2Deg, f) * Quaternion.LookRotation(f, Vector3.up);
+                        yield return new VDSweepBox { centre = centre + rot * new Vector3(0f, (bottom + top) * 0.5f, 0f), rotation = rot, half = half, s = s, phase = "path" };
+                    }
                     break;
                 }
             }

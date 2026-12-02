@@ -65,6 +65,7 @@ the vehicle there, oriented along the path and banked in curves. Nothing moves o
 | Street | As Line without weave; both ends hide inside solids with a 10 m fade, and cars stay hidden for the first `b.w` metres. | as Line |
 | Hover | A slow Lissajous drift around a point (drones). Without amplitude the car stands still facing its yaw: parked cars. | `a` = centre + frequency, `b` = amplitude xyz + yaw |
 | Dock | One landing visit per lap period: approach, settle on the bay, stand parked, lift off and turn, fly away. | `a` = bay + yaw, `b` = far end + hover height; speed = seconds parked; dock times = the four phases |
+| Rail | A path through control points: straight legs, every corner rounded by an arc (a turn, a change of grade or both), walked by arc length. Trains of carriages ride it and stand at its stops. Open, or a closed circuit. See [Rails and trains](#rails-and-trains). | `a` = where the lane's path lies in the lane data, its points, length and stops, `b` = fade in, fade out, stop ramp, swing |
 
 Speeds are metres per second. Every rate is snapped to a whole number of cycles per clock period (2400 s), so when the
 clock wraps nothing jumps. Free lanes move up to 2 % off their nominal speed because of that.
@@ -127,8 +128,10 @@ example lane lights running on the same clock) through a MaterialPropertyBlock t
 - Lanes are drawn in their colour with chevrons pointing the way cars travel; signalled stop lines and intersections in red.
 - Click a lane to select it; shift or ctrl adds to the selection.
 - The selected lane has handles: line and street ends, loop centre, side sizes, corner radius and rotation, the hover
-  drift box, dock bay, far end, yaw and hover height. Points snap to the grid set in the Lanes tab; lines stay flat
-  unless that option is off.
+  drift box, dock bay, far end, yaw and hover height, a rail's control points and its stops (a stop slides along the
+  rail). Points snap to the grid set in the Lanes tab; lines stay flat unless that option is off.
+- A rail is drawn as the rounded path the trains really take, with a tick and the name at every stop, and its control
+  polygon while it is selected.
 - Every previewed car is a box of its kind's size with a nose marker, where the shader will put it.
 - Companion networks (Build tab) are drawn faint with their bays and, with the car preview on All, their cars as faint
   boxes, so a parked-cars network and the traffic network can be planned against each other. They cannot be picked.
@@ -145,7 +148,9 @@ Add lanes, filter the list by name, type and altitude, select, frame, duplicate,
 selection shows its shape, corridor, speed (with km/h), lap length and time, and its **Locked** flag; a dock also
 offers **Plan approach**. A multiple selection offers batch edits: speed, speed factor, moving up or down, weave,
 enable, corridor, **Lock** / **Unlock**, **Plan approaches** for its docks and **Back off bays** (see Landings).
-Locked lanes show `[locked]` in the list.
+Locked lanes show `[locked]` in the list. A rail lane lists its control points (each with an optional corner radius
+of its own; **+** inserts one half way to the next) and its stops (name, metres along the path, seconds standing), with
+the circuit flag, corner radius, wheelbase, fades, stop ramp, swing, the lap period and **Fit lap**.
 
 ### Cars tab
 
@@ -153,7 +158,8 @@ The fleet of the selected lane: platoons (spacing per car, gap inside a platoon,
 or an even spread (count, jitter), a seed and the kind mix. **Populate** replaces the lane's unlocked cars;
 **Copy fleet to selected** and **Populate selected** work on many lanes at once. Every car can be edited: kind, variant
 (automatic from its seed, or forced), phase, paint, glow, underglow and head-light beams, lock. The census counts every
-kind and variant in the network.
+kind and variant in the network. On a rail lane the fleet is trains: how many, carriages per train, the pitch
+between carriage middles and the body variants of the front, middle and rear carriage.
 
 ### Signals tab
 
@@ -215,6 +221,51 @@ limit you set, until its descent, parked body and turns are clear. Moved lanes a
 regenerated, say), locked lanes keep their place in the list and everything you planned or tuned on them; the import
 fills in the rest.
 
+## Rails and trains
+
+A rail lane is a path through control points. The legs between the points are straight; every corner is rounded by a
+circular arc of the lane's corner radius (or the point's own) in the plane of its two legs, so a turn, a change of
+grade and both at once are the same thing. Where two corners are closer than their arcs need, an arc shrinks to half
+the leg. The path is walked by arc length: the speed in a curve is the speed on a straight.
+
+**Trains.** A train is a row of the lane's cars that share one phase and differ in their **offset**, the metres behind
+the train's front. They share the schedule, so a train keeps its length while it brakes, stands and pulls away.
+**Populate** on a rail lane makes trains: how many, carriages per train, the pitch from one carriage's middle to the
+next, and the body variants of the fleet's kind for the first, the middle and the last carriage (a head, a car, a
+tail; -1 lets the seed choose). Trains are spread evenly over the lap and share a density rank, so a train shows or
+hides as one.
+
+**How a carriage sits on the rail.** It keeps two points on the path, half the lane's **wheelbase** before and behind
+its middle (its bogies), and stands between them: in a curve the body follows the chord, on a grade it pitches. The
+path's own point between the bogies lies outside that chord by the curve's sagitta; from it the shader takes the
+curvature and lets the carriage swing out like a pendulum, by the speed it really has (**Swing** 1 = the full pendulum
+angle, at most 17 degrees; 0 = never; a standing train hangs straight). The lane path is where the vehicle's origin
+runs: a body modelled below its origin hangs under the rail, one modelled above it rides on top. No bob, no weave.
+
+**Stops.** A stop is a point on the rail and a dwell time. The train's front stands where the path comes closest to
+the point. Braking into a stop and pulling away each take the lane's **stop ramp**, and the tail lights brighten as
+at a signal. A lane plays up to 6 stops. The first one needs speed x ramp / 2 metres of path before it and two stops
+speed x ramp metres between them; Validate says so.
+
+**Open rails and circuits.** An open rail hides its trains before the start and past the end (fade in, fade out, in
+metres): put both ends where nobody sees them, in a fog layer, a tunnel mouth, behind a tower. A train waits there,
+hidden, for the rest of its lap period. A closed rail returns to its first point, and its lap period is exactly the run
+plus the stops, so a train comes round without a seam. **Fit lap** sets the period. An open rail gets the shortest
+whole number of seconds that divides the clock period and holds the run, the stops, the train's own length and a few
+hidden seconds. A circuit gets such a period close to its run, and the speed that makes run plus stops fill it.
+
+**In the lane data.** A rail's dense path (arcs cut into chords that turn at most 3 degrees and are at most 4 m long;
+512 points at most, a longer path cuts its arcs coarser and Validate warns) is stored once per lane behind the vehicle
+records: the stops (lane metre, delay, delay of the stops before it), then the points (x, y, z, metres along the path).
+The vertex shader finds a point by a binary search over the metres (9 steps), three points per vertex.
+`VDRail.Path(lane)` is the same path on the CPU and `VertexDriveAPI.RailPath` prints it, so what is built from those
+points lies under the trains to a tenth of a millimetre.
+
+**The rail itself is not part of the package.** Build the beam, its supports and the platforms from the path.
+**Check clearance** sweeps every carriage's real body along the path as the shader holds it, between its bogies and
+swung out in the curves, so a platform edge or a canopy that is too close is reported with its place across, up and
+along. A curve whose outside is a platform's side has to end a few metres before the platform.
+
 ## Vehicles
 
 The classic set has nine kinds with these bodies:
@@ -257,7 +308,8 @@ Axes: Unity (x, y, z) = Blender (-x, z, -y).
 
 **Validate** checks lane shapes, speeds, dock timings, cars of unknown kinds or variants, long bodies where they could
 overlap, lap periods that are not whole signal cycles, the cycle against the clock period, the crossing rule and
-unsignalled intersections. **Check clearance** sweeps every lane's car envelope (half width plus weave, the space below
+unsignalled intersections; on a rail its path (points, the 512 point limit), the room before and between its stops and
+the lap period against the run (a circuit's has to match it, an open rail's has to hold it). **Check clearance** sweeps every lane's car envelope (half width plus weave, the space below
 and above the lane height) along its path against the real triangles of the obstacle objects you list, in a preview
 scene of its own, so nothing in your scene is touched. The obstacles are placed in the network's lane space, so a
 traffic renderer that is moved or turned is checked where its cars really fly.
@@ -269,6 +321,7 @@ Where cars come close to geometry on purpose, the check uses their real bodies: 
 |---|---|
 | Line, street, loop | The flying envelope along the path |
 | Hover | The drift box; a parked car (no amplitude): its body at its heading, from the pad clearance up |
+| Rail | Every carriage's body along the path, between its bogies and swung out in the curves as at the lane's speed |
 | Dock | The flying envelope from the far end to where the nose starts turning (91 % of the way), then the body through that turn; the descent onto the bay (from the pad clearance up to the hovering car's roof); the lift-and-turn, rising and turning as the shader does it |
 
 Each hit names the phase, the meshes and where in the box the geometry is (across, up, along, in metres), so a lamp
@@ -294,7 +347,10 @@ Per vehicle, one record of the **lane data texture** (4 RGBAFloat texels, stored
 |---|---|
 | A, B | lane parameters a, b |
 | C | path type + 10 x lap period, speed, phase, seed |
-| S | stops (signalled), bank scale (loops), visit timing (docks) |
+| S | stops (signalled), bank scale (loops), visit timing (docks), offset behind the train's front + half wheelbase + circuit flag (rails) |
+
+Behind the records the texture holds every rail lane's path once: its stops, then its points (see
+[Rails and trains](#rails-and-trains)). A network without rails has no such texels.
 
 The position and the record index are full precision, everything else per vertex half precision (48 bytes per vertex).
 An earlier build carried the lane data on every vertex (112 bytes per vertex); the texture holds it once per car and
@@ -324,6 +380,7 @@ CPU twin of the motion is `VDMotion` (the planner preview); keep both in step if
 |---|---|
 | `CreateClassicSet(path)`, `CreateNetwork(path, set, mesh, renderer)` | New assets |
 | `AddLane(network, type, name, a..., b...)`, `AddLine(...)`, `RemoveLanes(network, name)` | Edit lanes |
+| `AddRail(network, name, points, radii, cornerRadius, closed, speed, fadeIn, fadeOut, stopRamp, swing, wheelbase)`, `SetRailStops(network, lane, stops, names, hidden)`, `PopulateRail(network, lane, trains, carriages, pitch, kind, head, mid, tail, paint, glow)`, `RailPath(network, lane)` | Rails: the lane (x, y, z per control point), its stops (x, y, z, dwell per stop; fits the lap), its trains, and the dense path as text |
 | `ImportLanes(network, json)`, `ImportParking(network, json)`, `ExportJson(network, json)`, `ExportParking(network, json)` | JSON in and out |
 | `Detect`, `Simulate`, `VerifyGaps`, `Validate`, `Clearance`, `ApplySpeedRules` | Planning checks |
 | `PlanDocks(network, namePrefix)`, `BackOffBays(network, namePrefix, maxShift)`, `LockLanes(network, namePrefix, locked)` | Landings and locks |
@@ -346,7 +403,9 @@ one, and the package's `MCPLibrary~/` entries (plan and build, lane data texture
 The planner JSON (lanes with `t, a, b, speed, speed0, name, P, sig`, cars with `lane, kind, phase, seed, paint, glow,
 flags, st`, and a `signals` block with the intersections and their approaches) lets external planners and tools feed
 or read a network. With an export path set, every build writes it, so tools that read it (lane markings, sounds,
-audits) stay in step.
+audits) stay in step. Rail lanes (`t` 5) add `pts` (x, y, z per control point), `radius`, `radii`, `closed`,
+`wheelbase`, `stops` (x, y, z, dwell per stop) and `stopNames`; their cars add `off` (metres behind the train's front)
+and `variant`.
 
 The parking format (`pads`, `cars` with `x, y, z, yaw, kind, seed, paint, glow, flags`, and `landing` with `bay, yaw,
 far, hover, P, Tp, Ta, Td, Tl, To, phase, kind, seed, paint, glow, flags`) is read by **Import parking** and written
@@ -355,7 +414,10 @@ the file, and its `pads` block (the pad layout of whatever generated it) is kept
 
 ## Limits
 
-- Lanes are the five shapes above; there are no splines. A landing approach is one straight line.
+- Lanes are the six shapes above; there are no splines. A rail is straight legs and circular arcs, 512 path points and
+  6 stops at most, and has no switches: one path per lane. A landing approach is one straight line.
+- Rail vehicles cost more in the vertex shader than the other lanes (about 35 texture reads per vertex for the path):
+  fine for trains, not meant for a thousand cars.
 - Bodies cast no shadows and receive none: the vertices move in the shader.
 - At most two signal stops per car per lap.
 - The renderer must not be static (batching would bake the vertices into world space).

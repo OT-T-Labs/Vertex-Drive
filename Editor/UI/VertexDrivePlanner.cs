@@ -43,7 +43,8 @@ namespace OTTLabs.VertexDrive
         public int previewShown;
         // filters
         [SerializeField] string search = "";
-        [SerializeField] int typeMask = 31;
+        [SerializeField] int typeMask = 63;
+        [SerializeField] int typeMaskVersion;          // 1: the rail type's bit was added to masks saved before it existed
         public Vector2 altitudeRange = new Vector2(-1000f, 1000f);
         [SerializeField] bool showDisabled = true;
         // tools
@@ -406,7 +407,7 @@ namespace OTTLabs.VertexDrive
 
         // ------------------------------------------------------------------ lanes
 
-        static readonly string[] TypeNames = { "Line", "Loop", "Street", "Hover", "Dock" };
+        static readonly string[] TypeNames = { "Line", "Loop", "Street", "Hover", "Dock", "Rail" };
 
         List<VDLane> SelectedLanes()
         {
@@ -420,7 +421,8 @@ namespace OTTLabs.VertexDrive
             using (new EditorGUILayout.HorizontalScope())
             {
                 GUILayout.Label("Add", EditorStyles.boldLabel, GUILayout.Width(30f));
-                for (int t = 0; t < 5; t++)
+                if (typeMaskVersion < 1) { typeMask |= 32; typeMaskVersion = 1; }
+                for (int t = 0; t < TypeNames.Length; t++)
                 {
                     bool on = addType == t;
                     bool now = GUILayout.Toggle(on, TypeNames[t], EditorStyles.miniButton);
@@ -526,8 +528,13 @@ namespace OTTLabs.VertexDrive
                 c.id = network.nextLaneId++;
                 c.name = l.name + " copy";
                 c.sig = new float[0];
-                c.lapPeriod = l.type == VDLaneType.Dock ? l.lapPeriod : 0f;
+                c.lapPeriod = l.type == VDLaneType.Dock || l.type == VDLaneType.Rail ? l.lapPeriod : 0f;
                 foreach (var car in c.cars) car.stops = Vector4.zero;
+                if (c.type == VDLaneType.Rail)
+                {
+                    for (int i = 0; i < c.points.Count; i++) c.points[i] += new Vector3(8f, 0f, 8f);
+                    foreach (var st in c.stops) st.at += new Vector3(8f, 0f, 8f);
+                }
                 // offset sideways so the copy is visible
                 if (c.Straight) { var side = Vector3.Cross(Vector3.up, c.Direction).normalized * 12f; c.Start += side; }
                 else if (c.type == VDLaneType.Loop) c.LoopCentre += new Vector3(20f, 0f, 20f);
@@ -553,6 +560,7 @@ namespace OTTLabs.VertexDrive
                     foreach (var c in l.cars) { c.phase = Mathf.Repeat(1f - c.phase, 1f); c.stops = Vector4.zero; }
                 }
                 else if (l.type == VDLaneType.Loop) l.speed = -l.speed;
+                else if (l.type == VDLaneType.Rail) { l.points.Reverse(); l.radii.Reverse(); while (l.radii.Count < l.points.Count) l.radii.Insert(0, 0f); }
             }
             report = "reversed " + lanes.Count + " lanes (simulate the signals again if any was signalled)";
             Changed();
@@ -688,6 +696,9 @@ namespace OTTLabs.VertexDrive
                         if (EditorGUI.EndChangeCheck()) { Record("Dock times"); l.dockTimes = d; Changed(); }
                     }
                     break;
+                case VDLaneType.Rail:
+                    RailDetails(l);
+                    break;
             }
             if (l.type != VDLaneType.Hover && l.type != VDLaneType.Dock)
             {
@@ -703,7 +714,8 @@ namespace OTTLabs.VertexDrive
                     EditorGUILayout.LabelField("Base speed", l.baseSpeed.ToString("F2", CI) + " m/s (speed rules x" + (Mathf.Abs(l.speed) / l.baseSpeed).ToString("F2", CI) + ")");
             }
             float lap = l.LapLength;
-            if (lap > 0f && Mathf.Abs(l.speed) > 0.01f)
+            if (l.type == VDLaneType.Rail) { }
+            else if (lap > 0f && Mathf.Abs(l.speed) > 0.01f)
                 EditorGUILayout.LabelField("Lap", string.Format(CI, "{0:F0} m, {1:F0} s per lap{2}", lap, lap / Mathf.Abs(l.speed), l.Signalled ? string.Format(CI, "; signalled: period {0:F0} s, {1} stop line(s)", l.lapPeriod, l.sig.Length / 3) : ""));
             if (l.parkedLights && l.type != VDLaneType.Hover) B("Parked lights", l.parkedLights, v => l.parkedLights = v);
             using (new EditorGUILayout.HorizontalScope())
@@ -713,10 +725,102 @@ namespace OTTLabs.VertexDrive
             }
         }
 
+        // A rail lane: the control points (with their corner radii), how trains fade at the ends, the stops and the lap.
+        void RailDetails(VDLane l)
+        {
+            var rp = VDRail.Path(l);
+            B("Closed circuit", l.closed, v => l.closed = v, "The path returns to its first point. Open rails hide their trains before the start and past the end.");
+            F("Corner radius", l.cornerRadius, v => l.cornerRadius = Mathf.Max(0f, v), "Every corner is rounded by an arc of this radius in the plane of its two legs: turns and changes of grade alike. A point can have its own.");
+            F("Wheelbase", l.wheelbase, v => l.wheelbase = Mathf.Max(0.2f, v), "Distance between the two points a carriage keeps on the path: its bogies (m).");
+            if (!l.closed)
+            {
+                F("Fade in (m)", l.RailFadeIn, v => l.RailFadeIn = v, "Trains grow from nothing over this stretch at the start: put it where nobody sees it.");
+                F("Fade out (m)", l.RailFadeOut, v => l.RailFadeOut = v, "And shrink away over this stretch at the end.");
+            }
+            F("Stop ramp (s)", l.RailStopRamp, v => l.RailStopRamp = v, "Braking into a stop and pulling away from it each take this long.");
+            F("Swing", l.RailSwing, v => l.RailSwing = v, "How far a carriage swings out in a curve: 1 = as a pendulum would at the lane's speed (at most 17 degrees), 0 = never.");
+            EditorGUILayout.LabelField("Control points", EditorStyles.miniBoldLabel);
+            for (int i = 0; i < l.points.Count; i++)
+            {
+                int k = i;
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    GUILayout.Label(i.ToString(), GUILayout.Width(20f));
+                    EditorGUI.BeginChangeCheck();
+                    var p = EditorGUILayout.Vector3Field(GUIContent.none, l.points[i]);
+                    float r = EditorGUILayout.FloatField(new GUIContent("", "Corner radius of this point (0 = the lane's)."), i < l.radii.Count ? l.radii[i] : 0f, GUILayout.Width(44f));
+                    if (EditorGUI.EndChangeCheck())
+                    {
+                        Record("Rail point");
+                        l.points[k] = p;
+                        while (l.radii.Count <= k) l.radii.Add(0f);
+                        l.radii[k] = Mathf.Max(0f, r);
+                        Changed();
+                    }
+                    if (GUILayout.Button(new GUIContent("+", "Insert a point half way to the next."), EditorStyles.miniButton, GUILayout.Width(20f)))
+                    {
+                        Record("Insert rail point");
+                        var next = k + 1 < l.points.Count ? l.points[k + 1] : l.points[k] + (k > 0 ? l.points[k] - l.points[k - 1] : Vector3.forward * 50f);
+                        l.points.Insert(k + 1, (l.points[k] + next) * 0.5f);
+                        if (l.radii.Count > k + 1) l.radii.Insert(k + 1, 0f);
+                        Changed();
+                        break;
+                    }
+                    if (GUILayout.Button("x", EditorStyles.miniButton, GUILayout.Width(20f)) && l.points.Count > 2)
+                    {
+                        Record("Remove rail point");
+                        l.points.RemoveAt(k);
+                        if (l.radii.Count > k) l.radii.RemoveAt(k);
+                        Changed();
+                        break;
+                    }
+                }
+            }
+            EditorGUILayout.LabelField("Stops", EditorStyles.miniBoldLabel);
+            for (int i = 0; i < l.stops.Count; i++)
+            {
+                var st = l.stops[i];
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    EditorGUI.BeginChangeCheck();
+                    string nm = EditorGUILayout.DelayedTextField(st.name, GUILayout.Width(90f));
+                    float at = EditorGUILayout.FloatField(new GUIContent("", "Where the train's front stands (metres along the path)."), rp.Project(st.at), GUILayout.Width(60f));
+                    float dw = EditorGUILayout.FloatField(new GUIContent("", "Seconds the train stands."), st.dwell, GUILayout.Width(44f));
+                    GUILayout.Label("m / s standing");
+                    if (EditorGUI.EndChangeCheck()) { Record("Stop"); st.name = nm; st.at = rp.Point(at); st.dwell = Mathf.Max(0f, dw); Changed(); }
+                    if (GUILayout.Button("x", EditorStyles.miniButton, GUILayout.Width(20f))) { Record("Remove stop"); l.stops.RemoveAt(i); Changed(); break; }
+                }
+            }
+            if (GUILayout.Button(new GUIContent("+ stop", "A stop in the middle of the path: drag it along the rail in the Scene view."), EditorStyles.miniButton, GUILayout.Width(60f)))
+            {
+                Record("Add stop");
+                l.stops.Add(new VDRailStop { name = "stop " + (l.stops.Count + 1), at = rp.Point(rp.length * 0.5f), dwell = 12f });
+                Changed();
+            }
+            F("Lap period (s)", l.lapPeriod, v => l.lapPeriod = Mathf.Max(0f, Mathf.Round(v)), "Seconds until a train starts its next run. Open rails: the rest of it the train waits hidden at the end. 0 = free running (no stops).");
+            if (GUILayout.Button(new GUIContent("Fit lap", "Open rails: the shortest lap that holds the run, the stops and a few hidden seconds. Circuits: the lap, and the speed that makes run plus stops exactly one lap.")))
+            {
+                Record("Fit lap");
+                report = VDRail.FitLap(l);
+                Changed();
+            }
+            float run = rp.length / Mathf.Max(Mathf.Abs(l.speed), 0.01f) + rp.TotalDelay;
+            EditorGUILayout.LabelField("Path", string.Format(CI, "{0:F0} m, {1} points, {2} stops, run {3:F0} s{4}", rp.length, rp.pts.Length, rp.stopS.Length, run,
+                rp.warning.Length > 0 ? " - " + rp.warning : ""));
+        }
+
         static void SetAltitude(VDLane l, float y)
         {
             switch (l.type)
             {
+                case VDLaneType.Rail:
+                {
+                    if (l.points.Count == 0) break;
+                    float dy = y - l.points[0].y;
+                    for (int i = 0; i < l.points.Count; i++) l.points[i] += Vector3.up * dy;
+                    foreach (var st in l.stops) st.at += Vector3.up * dy;
+                    break;
+                }
                 case VDLaneType.Loop: l.b.z = y; break;
                 case VDLaneType.Dock: { float dy = y - l.a.y; l.a.y = y; l.b.y += dy; break; }
                 default: l.a.y = y; break;
@@ -856,10 +960,20 @@ namespace OTTLabs.VertexDrive
         {
             var f = l.fleet;
             EditorGUILayout.LabelField("Fleet", EditorStyles.miniBoldLabel);
+            if (l.type == VDLaneType.Rail)
+            {
+                I("Trains", f.trains, v => f.trains = Mathf.Max(1, v), "Spread evenly over the lap.");
+                I("Carriages", f.carriages, v => f.carriages = Mathf.Clamp(v, 1, 12), "Per train.");
+                F("Pitch (m)", f.pitch, v => f.pitch = Mathf.Max(1f, v), "From one carriage's middle to the next.");
+                I("Front variant", f.headVariant, v => f.headVariant = Mathf.Max(-1, v), "Body variant of the first carriage (index in the kind's list; -1 = from the seed).");
+                I("Middle variant", f.midVariant, v => f.midVariant = Mathf.Max(-1, v));
+                I("Rear variant", f.tailVariant, v => f.tailVariant = Mathf.Max(-1, v));
+            }
             EditorGUI.BeginChangeCheck();
-            var mode = (VDFleetMode)EditorGUILayout.EnumPopup(new GUIContent("Mode", "Platoons along lines and streets; an even spread around loops."), f.mode);
+            var mode = l.type == VDLaneType.Rail ? f.mode : (VDFleetMode)EditorGUILayout.EnumPopup(new GUIContent("Mode", "Platoons along lines and streets; an even spread around loops."), f.mode);
             if (EditorGUI.EndChangeCheck()) { Record("Fleet mode"); f.mode = mode; Changed(); }
-            if (f.mode == VDFleetMode.Platoons && l.Straight)
+            if (l.type == VDLaneType.Rail) { }
+            else if (f.mode == VDFleetMode.Platoons && l.Straight)
             {
                 F("Spacing (m per car)", f.spacing, v => f.spacing = Mathf.Max(5f, v), "Mean metres per car between platoons: lower = denser.");
                 V2("Gap in platoon (m)", f.platoonGap, v => f.platoonGap = v, "Bumper-to-bumper distance inside a platoon, min / max.");

@@ -29,6 +29,10 @@ namespace OTTLabs.VertexDrive
         Hover = 3,
         /// <summary>a = (bay x, y, z, parked yaw), b = (far end x, y, z, hover height): one landing visit per lap period.</summary>
         Dock = 4,
+        /// <summary>A rail: a path through control points with rounded corners (VDRail), ridden by trains - carriages that
+        /// keep their two bogies on the path and share one schedule with stops. a is written by the build (the path's
+        /// place in the lane data), b = (fade in, fade out, stop ramp, swing).</summary>
+        Rail = 5,
     }
 
     [Flags]
@@ -54,6 +58,8 @@ namespace OTTLabs.VertexDrive
         public Vector4 stops;
         [Tooltip("Kept when the lane is populated again.")]
         public bool locked;
+        [Tooltip("Rail lanes: metres behind the front of its train (carriages of one train share the phase).")]
+        public float offset;
 
         public VDCar Clone() => (VDCar)MemberwiseClone();
     }
@@ -65,6 +71,16 @@ namespace OTTLabs.VertexDrive
         public float weight = 1f;
         public VDKindWeight() { }
         public VDKindWeight(int kind, float weight) { this.kind = kind; this.weight = weight; }
+    }
+
+    /// <summary>A stop of a rail lane: the train stands with its front where the path comes closest to `at`.</summary>
+    [Serializable]
+    public class VDRailStop
+    {
+        public string name = "";
+        public Vector3 at;
+        [Tooltip("Seconds the train stands (the braking and pulling away come on top).")]
+        public float dwell = 12f;
     }
 
     public enum VDFleetMode
@@ -95,6 +111,15 @@ namespace OTTLabs.VertexDrive
         [Tooltip("Vehicle kinds and their weights.")]
         public List<VDKindWeight> mix = new List<VDKindWeight>();
         public int seed = 1;
+        [Header("Rail lanes: trains")]
+        [Tooltip("Trains on the lane, spread evenly over the lap.")]
+        public int trains = 2;
+        [Tooltip("Carriages per train.")]
+        public int carriages = 3;
+        [Tooltip("Metres from one carriage's middle to the next.")]
+        public float pitch = 9.6f;
+        [Tooltip("Body variants of the train's kind (the first kind of the mix): front carriage, the ones between, the last (-1 = picked from the seed).")]
+        public int headVariant = -1, midVariant = -1, tailVariant = -1;
     }
 
     /// <summary>One lane: a shape the vertex shader drives, its speed and its cars.</summary>
@@ -126,6 +151,18 @@ namespace OTTLabs.VertexDrive
         public float rankScale = 1f;
         [Tooltip("Signal approaches (intersection, stop line s, phase) - written by the signal simulation.")]
         public float[] sig = new float[0];
+        [Tooltip("Rail lanes: the control points of the path (lane space).")]
+        public List<Vector3> points = new List<Vector3>();
+        [Tooltip("Rail lanes: corner radius at each control point (0 or missing = the lane's corner radius).")]
+        public List<float> radii = new List<float>();
+        [Tooltip("Rail lanes: corners are rounded with this radius (m), in the plane of the two legs - turns and grade changes alike.")]
+        public float cornerRadius = 40f;
+        [Tooltip("Rail lanes: the path returns to its first point (a circuit); open rails hide their trains at both ends.")]
+        public bool closed;
+        [Tooltip("Rail lanes: where the trains stop.")]
+        public List<VDRailStop> stops = new List<VDRailStop>();
+        [Tooltip("Rail lanes: distance between the two points a carriage keeps on the path (its bogies), m.")]
+        public float wheelbase = 5.8f;
         public VDFleet fleet = new VDFleet();
         public List<VDCar> cars = new List<VDCar>();
 
@@ -134,6 +171,17 @@ namespace OTTLabs.VertexDrive
         public float RankScale => rankScale > 0f ? Mathf.Min(rankScale, 1f) : 1f;
         public bool Straight => type == VDLaneType.Line || type == VDLaneType.Street;
         public bool Signalled => lapPeriod > 0f && Straight;
+
+        // ---- rail
+        /// <summary>Metres over which a train grows in at the start of an open rail (hidden there: a fog layer, a tunnel).</summary>
+        public float RailFadeIn { get => b.x; set => b.x = Mathf.Max(value, 0f); }
+        /// <summary>Metres over which it shrinks away at the end.</summary>
+        public float RailFadeOut { get => b.y; set => b.y = Mathf.Max(value, 0f); }
+        /// <summary>Seconds a train takes to brake into a stop and to pull away from it.</summary>
+        public float RailStopRamp { get => b.z; set => b.z = Mathf.Max(value, 0.5f); }
+        /// <summary>How far a carriage swings out in a curve (1 = as a pendulum would, 0 = never).</summary>
+        public float RailSwing { get => b.w; set => b.w = Mathf.Max(value, 0f); }
+        public float CornerRadius(int i) => i >= 0 && i < radii.Count && radii[i] > 0f ? radii[i] : cornerRadius;
 
         // ---- line / street
         public Vector3 Start { get => new Vector3(a.x, a.y, a.z); set { a.x = value.x; a.y = value.y; a.z = value.z; } }
@@ -181,6 +229,7 @@ namespace OTTLabs.VertexDrive
                 switch (type)
                 {
                     case VDLaneType.Loop: return b.z;
+                    case VDLaneType.Rail: return points.Count > 0 ? points[0].y : 0f;
                     default: return a.y;
                 }
             }
@@ -198,6 +247,7 @@ namespace OTTLabs.VertexDrive
                     case VDLaneType.Loop:
                         float rc = Mathf.Max(b.x, 0.1f);
                         return 4f * (a.z - rc) + 4f * (a.w - rc) + 2f * Mathf.PI * rc;
+                    case VDLaneType.Rail: return VDRail.Path(this).length;
                     default: return 0f;
                 }
             }
@@ -207,6 +257,10 @@ namespace OTTLabs.VertexDrive
         {
             var c = (VDLane)MemberwiseClone();
             c.sig = (float[])sig.Clone();
+            c.points = new List<Vector3>(points);
+            c.radii = new List<float>(radii);
+            c.stops = new List<VDRailStop>();
+            foreach (var st in stops) c.stops.Add(new VDRailStop { name = st.name, at = st.at, dwell = st.dwell });
             c.fleet = JsonUtility.FromJson<VDFleet>(JsonUtility.ToJson(fleet));
             c.cars = new List<VDCar>();
             foreach (var car in cars) c.cars.Add(car.Clone());
@@ -412,6 +466,9 @@ namespace OTTLabs.VertexDrive
                 if (l.cars == null) l.cars = new List<VDCar>();
                 if (l.fleet == null) l.fleet = new VDFleet();
                 if (l.sig == null) l.sig = new float[0];
+                if (l.points == null) l.points = new List<Vector3>();
+                if (l.radii == null) l.radii = new List<float>();
+                if (l.stops == null) l.stops = new List<VDRailStop>();
             }
         }
 

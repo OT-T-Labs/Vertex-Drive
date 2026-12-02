@@ -3,6 +3,8 @@
 // The planner JSON (the Cyrus Apartment's traffic_lanes.json format) in and out of a network:
 //   lanes  [{t, a[4], b[4], speed, speed0, name, P, sig[]}]       t = path type, P = lap period (0 = free), sig = approaches
 //   cars   [{lane, kind, phase, seed, paint[3], glow[3], flags, st[4]}]   st = stops (q1, d1, q2, d2)
+//   rail lanes (t 5) add pts[3 n] (control points), radius, radii[n], closed (0 / 1), wheelbase, stops[4 k] (x, y, z,
+//   dwell) and stopNames[k]; their cars add off (metres behind the train's front) and variant
 //   signals {T, amber, allred, ramp, react, intersections [{id, c[3], offset, phases, approaches [{lane, phase, s, p[3],
 //            d[2], w, queue, conflict[2]}]}]}
 // and the parking format (pads: {cars [{x, y, z, yaw, kind, seed, paint, glow, flags}], landing [{bay, yaw, far, hover,
@@ -23,8 +25,12 @@ namespace OTTLabs.VertexDrive
     {
         static readonly CultureInfo CI = CultureInfo.InvariantCulture;
 
-        [Serializable] class LaneJ { public int t; public float[] a; public float[] b; public float speed; public float speed0; public string name; public float P; public float[] sig; public string corridor; public float rank; }
-        [Serializable] class CarJ { public int lane; public int kind; public float phase; public float seed; public float[] paint; public float[] glow; public int flags; public float[] st; }
+        [Serializable] class LaneJ
+        {
+            public int t; public float[] a; public float[] b; public float speed; public float speed0; public string name; public float P; public float[] sig; public string corridor; public float rank;
+            public float[] pts; public float radius; public float[] radii; public int closed; public float wheelbase; public float[] stops; public string[] stopNames;
+        }
+        [Serializable] class CarJ { public int lane; public int kind; public float phase; public float seed; public float[] paint; public float[] glow; public int flags; public float[] st; public float off; public int variant = -1; }
         [Serializable] class ApproachJ { public int lane; public int phase; public float s; public float[] p; public float[] d; public float w; public float queue; public float[] conflict; }
         [Serializable] class InterJ { public int id; public float[] c; public float offset; public int phases; public ApproachJ[] approaches; }
         [Serializable] class SignalsJ { public float T; public float amber; public float allred; public float ramp; public float react; public InterJ[] intersections; }
@@ -56,8 +62,20 @@ namespace OTTLabs.VertexDrive
                 var lj = root.lanes[i];
                 string name = string.IsNullOrEmpty(lj.name) ? "lane " + i : lj.name;
                 if (merge.Take(name, out var keep)) { net.lanes.Add(keep); byJson[i] = keep; continue; }
-                var l = net.AddLane((VDLaneType)Mathf.Clamp(lj.t, 0, 4), name);
+                var l = net.AddLane((VDLaneType)Mathf.Clamp(lj.t, 0, 5), name);
                 l.corridor = lj.corridor ?? "";
+                if (l.type == VDLaneType.Rail)
+                {
+                    if (lj.pts != null) for (int q = 0; q + 2 < lj.pts.Length; q += 3) l.points.Add(new Vector3(lj.pts[q], lj.pts[q + 1], lj.pts[q + 2]));
+                    if (lj.radii != null) l.radii.AddRange(lj.radii);
+                    if (lj.radius > 0f) l.cornerRadius = lj.radius;
+                    l.closed = lj.closed != 0;
+                    if (lj.wheelbase > 0f) l.wheelbase = lj.wheelbase;
+                    if (lj.stops != null)
+                        for (int q = 0; q + 3 < lj.stops.Length; q += 4)
+                            l.stops.Add(new VDRailStop { at = new Vector3(lj.stops[q], lj.stops[q + 1], lj.stops[q + 2]), dwell = lj.stops[q + 3],
+                                                         name = lj.stopNames != null && q / 4 < lj.stopNames.Length ? lj.stopNames[q / 4] : "" });
+                }
                 l.a = V4(lj.a);
                 l.b = V4(lj.b);
                 l.speed = lj.speed;
@@ -75,7 +93,8 @@ namespace OTTLabs.VertexDrive
                     byJson[cj.lane].cars.Add(new VDCar
                     {
                         kind = cj.kind, phase = cj.phase, seed = cj.seed, paint = Rgb(cj.paint), glow = Rgb(cj.glow),
-                        flags = (VDCarFlags)cj.flags, stops = V4(cj.st),
+                        flags = (VDCarFlags)cj.flags, stops = V4(cj.st), offset = cj.off,
+                        variant = byJson[cj.lane].type == VDLaneType.Rail ? cj.variant : -1,
                     });
                     cars++;
                 }
@@ -293,6 +312,24 @@ namespace OTTLabs.VertexDrive
                 if (l.lapPeriod > 0f) sb.Append(",\"P\":").Append(F(l.lapPeriod));
                 if (l.RankScale < 1f) sb.Append(",\"rank\":").Append(F(l.RankScale));
                 if (l.sig != null && l.sig.Length > 0) { sb.Append(",\"sig\":"); Arr(sb, l.sig); }
+                if (l.type == VDLaneType.Rail)
+                {
+                    var pts = new float[l.points.Count * 3];
+                    for (int q = 0; q < l.points.Count; q++) { pts[q * 3] = l.points[q].x; pts[q * 3 + 1] = l.points[q].y; pts[q * 3 + 2] = l.points[q].z; }
+                    sb.Append(",\"pts\":"); Arr(sb, pts);
+                    sb.Append(",\"radius\":").Append(F(l.cornerRadius));
+                    if (l.radii.Count > 0) { sb.Append(",\"radii\":"); Arr(sb, l.radii.ToArray()); }
+                    sb.Append(",\"closed\":").Append(l.closed ? 1 : 0).Append(",\"wheelbase\":").Append(F(l.wheelbase));
+                    if (l.stops.Count > 0)
+                    {
+                        var st = new float[l.stops.Count * 4];
+                        for (int q = 0; q < l.stops.Count; q++) { st[q * 4] = l.stops[q].at.x; st[q * 4 + 1] = l.stops[q].at.y; st[q * 4 + 2] = l.stops[q].at.z; st[q * 4 + 3] = l.stops[q].dwell; }
+                        sb.Append(",\"stops\":"); Arr(sb, st);
+                        sb.Append(",\"stopNames\":[");
+                        for (int q = 0; q < l.stops.Count; q++) sb.Append(q > 0 ? "," : "").Append(Str(l.stops[q].name));
+                        sb.Append(']');
+                    }
+                }
                 sb.Append('}');
             }
             sb.Append("],\"cars\":[");
@@ -307,7 +344,8 @@ namespace OTTLabs.VertexDrive
                     sb.Append(",\"glow\":"); Arr(sb, c.glow.r, c.glow.g, c.glow.b);
                     sb.Append(",\"flags\":").Append((int)c.flags);
                     if (lanes[i].lapPeriod > 0f || c.stops != Vector4.zero) { sb.Append(",\"st\":"); Arr(sb, c.stops.x, c.stops.y, c.stops.z, c.stops.w); }
-                    if (c.variant >= 0) sb.Append(",\"variant\":").Append(c.variant);
+                    if (c.variant >= 0 || lanes[i].type == VDLaneType.Rail) sb.Append(",\"variant\":").Append(c.variant);
+                    if (lanes[i].type == VDLaneType.Rail) sb.Append(",\"off\":").Append(F(c.offset));
                     sb.Append('}');
                 }
             var s = net.signals;

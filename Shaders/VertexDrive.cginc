@@ -12,6 +12,14 @@
 //            (B.xyz = 0: parked cars, the showroom) the nose points along yaw (sin, 0, cos)
 //   4 dock   A = (bay x, y, z, parked yaw)  B = (far end x, y, z, hover height)  C = (4 + 10 x period, parked s, phase, seed)
 //            S = (approach, settle, lift and turn, away) s: one landing visit per period
+//   5 rail   A = (first texel of the lane's path in the lane data, points, length, stops)  B = (fade in, fade out, stop
+//            ramp s, swing)  C = (5 + 10 x period, speed, the train's phase, seed)  S = (metres behind the train's front,
+//            half wheelbase, 1 = closed circuit, -). The path lies in the lane data behind the vehicle records (VDRail):
+//            the stops (lane metre, delay, delay of the stops before it), then the points (x, y, z, metres along the
+//            path). A carriage keeps two points on the path, half a wheelbase before and behind its middle: it follows
+//            every curve and grade and swings out in a turn; no bob, no weave. Carriages of a train share the phase and
+//            the stops, so the train keeps its length while it brakes, stands and pulls away. Open rails hide the train
+//            before the start and past the end.
 // CarFrame.park = 1 while a dock car stands parked: head lights, beams and thrusters off, tail lights dim.
 // Signalled lanes (types 0 / 2 with a lap period P > 0, VDSignals): the lane repeats every P seconds (a whole number of
 // signal cycles) and each car carries up to two stops S = (q1, d1, q2, d2): where it stands (lane coordinate) and for how
@@ -30,10 +38,9 @@ struct CarFrame { float3 p; float3 f; float3 u; float3 r; float fade; float spd;
 // Integrated delay of one stop: the delay rate is a trapezoid (height min(1, d / w), ramps of w seconds) centred on the
 // simulated stand [ta, ta + d], so the car stands still at its queue position for d - w seconds (short stops only slow
 // down). rate = the delay rate now (speed = v (1 - rate)), brake = the rate while braking or standing (brake lights).
-float stopDelay(float tau, float ta, float d, inout float rate, inout float brake)
+float stopDelayW(float tau, float ta, float d, float w, inout float rate, inout float brake)
 {
     if (d <= 0.0) return 0.0;
-    const float w = TRAFFIC_STOP_RAMP;
     float p = min(1.0, d / w), lp = max(d - w, 0.0);
     float x = tau - (ta + min(d, w) * 0.5 - w);
     if (x <= 0.0) return 0.0;
@@ -42,6 +49,11 @@ float stopDelay(float tau, float ta, float d, inout float rate, inout float brak
     float y = x - w - lp;
     if (y < w) { rate += p * (1.0 - y / w); return p * (w * 0.5 + lp + y - y * y / (2.0 * w)); }
     return d;
+}
+
+float stopDelay(float tau, float ta, float d, inout float rate, inout float brake)
+{
+    return stopDelayW(tau, ta, d, TRAFFIC_STOP_RAMP, rate, brake);
 }
 
 // Share of the vehicles shown (material property of both traffic shaders; a world can override it per renderer with a
@@ -73,6 +85,28 @@ void vdLane(float id, out float4 A, out float4 B, out float4 C, out float4 S)
     S = _VDData.Load(at + int3(3, 0, 0));
 }
 
+// one texel of the lane data by its number (w = the texture's width)
+float4 vdLoad(uint w, float i)
+{
+    uint k = (uint)(i + 0.5);
+    return _VDData.Load(int3(k % w, k / w, 0));
+}
+
+// the point of a rail path at lane metre s: `first` = the texel of its first point, n points (x, y, z, metres along the
+// path), found by a binary search over the metres (9 steps: up to 512 points, VDRail.MaxPoints)
+float3 railPoint(uint w, float first, float n, float s)
+{
+    float lo = 0.0, hi = n - 1.0;
+    [unroll(9)] for (int k = 0; k < 9; k++)
+    {
+        float mid = floor((lo + hi + 1.0) * 0.5);
+        if (vdLoad(w, first + mid).w <= s) lo = mid; else hi = mid - 1.0;
+    }
+    lo = min(lo, n - 2.0);
+    float4 a = vdLoad(w, first + lo), b = vdLoad(w, first + lo + 1.0);
+    return lerp(a.xyz, b.xyz, saturate((s - a.w) / max(b.w - a.w, 1e-4)));
+}
+
 CarFrame carFrame(float4 A, float4 B, float4 C, float4 S, float t)
 {
     CarFrame o;
@@ -81,7 +115,46 @@ CarFrame carFrame(float4 A, float4 B, float4 C, float4 S, float t)
     float3 f = float3(0, 0, 1), p = float3(0, 0, 0);
     float roll = 0.0;
     o.fade = 1.0; o.spd = abs(spd); o.brake = 0.0; o.park = 0.0;
-    if (type < 0.5 || (type > 1.5 && type < 2.5))
+    [branch] if (type > 4.5)
+    {
+        // 5 rail (README.md "Rails and trains"): the train's front is at sT along the path, this carriage S.x behind it
+        uint dw, dh;
+        _VDData.GetDimensions(dw, dh);
+        float n = A.y, L = A.z, ns = A.w;
+        float w = max(B.z, 0.5), sT, rate = 0.0;
+        if (lap > 0.5)
+        {
+            float tau = frac(ph + t * trafficRate(1.0 / lap)) * lap, lost = 0.0;
+            [unroll(6)] for (int k = 0; k < 6; k++)                               // VDRail.MaxStops
+            {
+                if (k < ns)
+                {
+                    float4 st = vdLoad(dw, A.x + k);
+                    lost += stopDelayW(tau, st.x / spd + st.z, st.y, w, rate, o.brake);
+                }
+            }
+            sT = spd * (tau - lost);
+            o.spd = spd * saturate(1.0 - rate);
+        }
+        else sT = frac(ph + t * trafficRate(spd / L)) * L;
+        float first = A.x + ns;
+        float s = sT - S.x, a = S.y, closed = S.z;
+        if (closed > 0.5) s -= L * floor(s / L);
+        else o.fade = smoothstep(0.0, max(B.x, 0.01), s) * smoothstep(0.0, max(B.y, 0.01), L - s);   // hidden before the start, past the end
+        float s1 = s + a, s2 = s - a;
+        if (closed > 0.5) { s1 -= L * floor(s1 / L); s2 -= L * floor(s2 / L); }
+        float3 p1 = railPoint(dw, first, n, clamp(s1, 0.0, L));
+        float3 p2 = railPoint(dw, first, n, clamp(s2, 0.0, L));
+        float3 pm = railPoint(dw, first, n, clamp(s, 0.0, L));
+        p = (p1 + p2) * 0.5;
+        f = normalize(p1 - p2 + float3(0.0, 0.0, 1e-5));
+        // the path's middle lies outside the chord between the bogies by the curve's sagitta: the carriage swings out
+        // like a pendulum, by the speed it really has (none while it stands)
+        float3 side = normalize(cross(float3(0, 1, 0), f));
+        float kappa = 2.0 * dot(pm - p, side) / max(a * a, 0.01);
+        roll = clamp(o.spd * o.spd * kappa / 9.81, -0.3, 0.3) * B.w;
+    }
+    else if (type < 0.5 || (type > 1.5 && type < 2.5))
     {
         // 0 long line (fades over its last 150 m, far outside the view); 2 street segment (both ends inside towers:
         // a 10 m fade hidden in the solid, no drift so the car stays in its corridor)

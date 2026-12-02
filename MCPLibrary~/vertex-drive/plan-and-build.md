@@ -22,7 +22,8 @@ editor-only; at runtime only the mesh, its materials and the clock behaviour rem
    writes) and `rendererPath` (the scene object that draws it). The planner's **New** button does the same.
 2. **Lanes.** `VertexDriveAPI.AddLane {networkPath, type, name, ax, ay, az, bx, by, bz}`: type 0 line (a start, b end),
    1 loop (a centre, b corner), 2 street (a start, b end, both ends hidden in solids), 3 hover (a centre; no amplitude
-   = a parked car), 4 dock (a bay, b far end of the approach). New lanes are populated with the default kind mix at
+   = a parked car), 4 dock (a bay, b far end of the approach). A rail (type 5, trains on a path through control
+   points) has methods of its own: [[vertex-drive/rails-and-trains]]. New lanes are populated with the default kind mix at
    once. Or draw them in the planner (`VertexDriveAPI.OpenPlanner`, tab 0) and import a planner JSON with
    `ImportLanes`.
 3. **Validate** (`VertexDriveAPI.Validate`): `0 errors, 0 warnings` means buildable. Notes about shared lane names are

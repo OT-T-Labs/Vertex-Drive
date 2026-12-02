@@ -52,6 +52,18 @@ namespace OTTLabs.VertexDrive
                                       uv3 = new List<Vector4>(), uv4 = new List<Vector4>(), uv5 = new List<Vector4>();
         public readonly List<int> body = new List<int>(), glow = new List<int>();
         public Vector4 A, B, C, K, S;
+        /// <summary>The paths of the rail lanes built so far, as lane data texels (VDRail.Texels): the writer appends them to
+        /// the lane data and points every rail record's A.x at its path.</summary>
+        public readonly List<List<Vector4>> Rails = new List<List<Vector4>>();
+        readonly Dictionary<object, int> railIds = new Dictionary<object, int>();
+
+        /// <summary>The number of a rail lane's path in this build (A.x of its cars until the writer replaces it).</summary>
+        public int Rail(object lane, VDRailPath path)
+        {
+            if (railIds.TryGetValue(lane, out int id)) return id;
+            Rails.Add(VDRail.Texels(path));
+            return railIds[lane] = Rails.Count - 1;
+        }
         public float Rank;
         public bool Parked;                     // BuildParked: head lights, beams and thrusters off, tail lights dim
         public readonly Dictionary<string, Color> Slots = new Dictionary<string, Color>();   // the colours a body derives from the car (paint, roof, glow, cargo, hull, tank ...)
@@ -398,6 +410,27 @@ namespace OTTLabs.VertexDrive
             return rec;
         }
 
+        /// <summary>Rail lanes: appends every path's texels behind the vehicle records and writes the texel where a path
+        /// starts into A.x of the records that ride it (type 5 in C.x; until here A.x held the path's number). The total
+        /// is padded to whole records, so a texture row always holds whole records.</summary>
+        public static void AppendRails(List<Vector4> rec, List<List<Vector4>> rails)
+        {
+            if (rails == null || rails.Count == 0) return;
+            int records = rec.Count / 4;
+            var first = new int[rails.Count];
+            for (int i = 0; i < rails.Count; i++) { first[i] = rec.Count; rec.AddRange(rails[i]); }
+            while (rec.Count % 4 != 0) rec.Add(Vector4.zero);
+            for (int r = 0; r < records; r++)
+            {
+                var c = rec[r * 4 + 2];
+                if (c.x - Mathf.Floor(c.x / 10f) * 10f < 4.5f) continue;
+                var a = rec[r * 4];
+                int id = Mathf.Clamp(Mathf.RoundToInt(a.x), 0, rails.Count - 1);
+                a.x = first[id];
+                rec[r * 4] = a;
+            }
+        }
+
         /// <summary>The lane data texture stored in a mesh asset, or null.</summary>
         public static Texture2D DataOf(Mesh mesh)
         {
@@ -501,6 +534,7 @@ namespace OTTLabs.VertexDrive
             mesh.Clear();
             mesh.name = name;
             var rec = Records(b, out float[] ids);
+            AppendRails(rec, b.Rails);
             mesh.indexFormat = b.pos.Count <= 65535 ? UnityEngine.Rendering.IndexFormat.UInt16 : UnityEngine.Rendering.IndexFormat.UInt32;
             WriteVertices(mesh, b, ids);
             mesh.subMeshCount = 2;

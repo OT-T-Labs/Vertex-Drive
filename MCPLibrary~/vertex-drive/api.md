@@ -18,6 +18,10 @@ source: OTT Vertex Drive README, Scripting
   `SetOutput(networkPath, meshPath, meshName, rendererPath, exportJsonPath)` (null keeps a value).
 - Lanes: `AddLane(networkPath, type, name, ax, ay, az, bx, by, bz)`, `AddLine(networkPath, name, x0, y0, z0, x1, y1,
   z1, speed)`, `RemoveLanes(networkPath, name)`, `LockLanes(networkPath, namePrefix, locked)`.
+- Rails (lane type 5): `AddRail(networkPath, name, points, radii, cornerRadius, closed, speed, fadeIn, fadeOut,
+  stopRamp, swing, wheelbase)`, `SetRailStops(networkPath, laneName, stops, names, hidden)`, `PopulateRail(networkPath,
+  laneName, trains, carriages, pitch, kindName, headVariant, midVariant, tailVariant, paint, glow)`,
+  `RailPath(networkPath, laneName)` -> the dense path the trains ride ([[vertex-drive/rails-and-trains]]).
 - JSON: `ImportLanes`, `ExportJson` (planner format: lanes `t, a, b, speed, speed0, name, P, sig`, cars `lane, kind,
   phase, seed, paint, glow, flags, st`, a `signals` block), `ImportParking`, `ExportParking` (parking format: `pads`,
   `cars` with `x, y, z, yaw, kind, seed, paint, glow, flags`, `landing` with `bay, yaw, far, hover, P, Tp, Ta, Td, Tl,
@@ -35,8 +39,10 @@ source: OTT Vertex Drive README, Scripting
 - Lane parameters as the shader reads them: line `a` = start xyz + length, `b` = direction xyz + weave; loop `a` =
   centre x, centre z, half sizes, `b` = corner radius, angle, y, wobble; street as line with hidden ends; hover `a` =
   centre + frequency, `b` = amplitude xyz + yaw; dock `a` = bay + yaw, `b` = far end + hover height, speed = seconds
-  parked.
-- Limits: five lane shapes, no splines; a landing approach is one straight line; at most two signal stops per car per
+  parked; rail `a` = its path in the lane data (number, points, length, stops), `b` = fade in, fade out (m), stop ramp
+  (s), swing.
+- Limits: six lane shapes; only a rail follows a free path (control points and arcs, 512 path points, 6 stops, one
+  way, no switches); a landing approach is one straight line; at most two signal stops per car per
   lap; bodies cast and receive no shadows.
 
 ## Related
