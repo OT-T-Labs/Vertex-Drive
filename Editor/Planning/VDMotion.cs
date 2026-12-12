@@ -82,13 +82,10 @@ namespace OTTLabs.VertexDrive
                     float s1 = s + a, s2 = s - a;
                     if (closed) { s1 -= L * Mathf.Floor(s1 / L); s2 -= L * Mathf.Floor(s2 / L); }
                     var rp = new VDRailPath { pts = rail.pts, s = rail.s, length = L, closed = false };       // already wrapped: clamp only
-                    var p1 = rp.Point(s1); var p2 = rp.Point(s2); var pm = rp.Point(s);
+                    var p1 = rp.Point(s1); var p2 = rp.Point(s2);
                     p = (p1 + p2) * 0.5f;
                     f = (p1 - p2 + new Vector3(0f, 0f, 1e-5f)).normalized;
-                    var side = Vector3.Cross(Vector3.up, f).normalized;
-                    float sag = Vector3.Dot(pm - p, side);
-                    float kappa = 2f * sag / Mathf.Max(a * a, 0.01f);
-                    roll = Mathf.Clamp(o.spd * o.spd * kappa / 9.81f, -0.3f, 0.3f) * B.w;
+                    roll = VDRail.Swing(rp, closed, s, a, o.spd, B.w);
                 }
             }
             else if (type < 0.5f || (type > 1.5f && type < 2.5f))

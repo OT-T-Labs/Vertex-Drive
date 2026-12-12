@@ -107,6 +107,30 @@ float3 railPoint(uint w, float first, float n, float s)
     return lerp(a.xyz, b.xyz, saturate((s - a.w) / max(b.w - a.w, 1e-4)));
 }
 
+// How far a carriage swings out in a turn (radians, + to the left of its heading): a hanging body's pendulum angle,
+// tan = v^2 kappa / g, for the speed v it has and the path's sideways curvature kappa. A carriage hanging under its rail
+// cannot follow a turn at once, so kappa is read over the stretch of path that ends at its front bogie and reaches back
+// twice (the half wheelbase a + VD_SWING_RESPONSE seconds of travel): it begins to swing as the front bogie enters a
+// turn, swings out fully once that stretch lies in the turn and back as it leaves it, and a short turn swings less than a
+// long one. The angle approaches VD_SWING_MAX softly (no kink where it would be capped), times the lane's Swing.
+// VDRail.Swing is the CPU twin (planner preview, clearance): keep both in step.
+#define VD_SWING_RESPONSE 0.7
+#define VD_SWING_MAX 0.26
+float railSwing(uint w, float first, float n, float L, float closed, float s, float a, float v, float swing)
+{
+    float d = a + v * VD_SWING_RESPONSE, c = s + a - d;
+    float s0 = c - d, s2 = c + d;
+    if (closed > 0.5) { c -= L * floor(c / L); s0 -= L * floor(s0 / L); s2 -= L * floor(s2 / L); }
+    float3 q0 = railPoint(w, first, n, clamp(s0, 0.0, L));
+    float3 q1 = railPoint(w, first, n, clamp(c, 0.0, L));
+    float3 q2 = railPoint(w, first, n, clamp(s2, 0.0, L));
+    float3 chord = q2 - q0;
+    float hc = max(0.5 * length(chord), 0.1);                                     // shorter where an open rail ends
+    float3 side = normalize(cross(float3(0, 1, 0), chord + float3(0.0, 0.0, 1e-5)));
+    float kappa = 2.0 * dot(q1 - (q0 + q2) * 0.5, side) / (hc * hc);             // sagitta of the stretch
+    return VD_SWING_MAX * tanh(v * v * kappa / (9.81 * VD_SWING_MAX)) * swing;
+}
+
 CarFrame carFrame(float4 A, float4 B, float4 C, float4 S, float t)
 {
     CarFrame o;
@@ -145,14 +169,10 @@ CarFrame carFrame(float4 A, float4 B, float4 C, float4 S, float t)
         if (closed > 0.5) { s1 -= L * floor(s1 / L); s2 -= L * floor(s2 / L); }
         float3 p1 = railPoint(dw, first, n, clamp(s1, 0.0, L));
         float3 p2 = railPoint(dw, first, n, clamp(s2, 0.0, L));
-        float3 pm = railPoint(dw, first, n, clamp(s, 0.0, L));
         p = (p1 + p2) * 0.5;
         f = normalize(p1 - p2 + float3(0.0, 0.0, 1e-5));
-        // the path's middle lies outside the chord between the bogies by the curve's sagitta: the carriage swings out
-        // like a pendulum, by the speed it really has (none while it stands)
-        float3 side = normalize(cross(float3(0, 1, 0), f));
-        float kappa = 2.0 * dot(pm - p, side) / max(a * a, 0.01);
-        roll = clamp(o.spd * o.spd * kappa / 9.81, -0.3, 0.3) * B.w;
+        // it swings out like a pendulum by the speed it really has (none while it stands), eased in and out
+        roll = railSwing(dw, first, n, L, closed, s, a, o.spd, B.w);
     }
     else if (type < 0.5 || (type > 1.5 && type < 2.5))
     {

@@ -1,5 +1,23 @@
 # Changelog
 
+## Unreleased
+
+- **Calmer rail swing.** A carriage measures the curve over a stretch of track that ends at its front bogie and grows
+  with the speed (half the wheelbase plus 0.7 s of travel to each side), so it swings out gradually once its front
+  bogie is in a curve and settles after it, where it snapped over within one wheelbase of travel before. The angle eases
+  into at most 15 degrees (a hard clamp at 17 before). The shader, the planner preview and Check clearance use the same
+  formula. Rails with a high **Swing** sway less in tight curves; 0.3 to 0.5 looks calm.
+- **Planner redesign.** Tabs with icons over cards: each with a title, a line of help (the **?** button hides them all),
+  chips for counts and results, folding where it holds settings. The preview is a card of its own; the last result and
+  a footer with the network's counts sit at the bottom; a network-less window explains the idea.
+  - Lanes: an add button per type in its colour, a striped lane list with type pills, heights, speeds, cars, laps and a
+    lock for locked lanes; a lane's details in sections; a rail's largest swing in degrees and where it happens.
+  - Cars: the kind mix and the census as bars of shares, the cars as a table with their position along the lap.
+  - Signals: the three steps first and numbered, a picture of one cycle per phase, plain names for the queue model.
+  - Vehicles: a folding card per kind with its bodies and their shares.
+  - Build: Validate, Check clearance and Build mesh first, the issues as a list with **Show**; the settings in folding
+    cards.
+
 ## 0.1.5 - 2026-12-02
 
 - **Rail lanes** (lane type 5) and trains. A rail is a path through control points: straight legs, every corner an arc

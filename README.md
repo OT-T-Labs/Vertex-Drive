@@ -116,12 +116,21 @@ Other behaviours (engine sounds riding the cars) can read its `offset`. In the e
 
 ## The planner
 
-### Preview bar
+The window is a row of tabs over cards. Every tab starts with one line on what it is for, every card with a line on
+what it does and every field has a tooltip; the **?** button at the top right hides those lines once they are known.
+Cards with settings fold (the window remembers which are open), and the counts and results sit as chips on the right
+of a card's title. The steps that change the network are numbered in the order they are run (Signals: 1 Detect,
+2 Simulate signals, 3 Verify gaps; Build: 1 Validate, 2 Check clearance, Build mesh), and the main one is
+highlighted. The last result stays in a card at the bottom (with **Copy**), the footer counts lanes, vehicles,
+intersections and the selection. Without a network the window explains the idea and offers **New** or picking one.
+
+### Preview
 
 Play or scrub the traffic time, set the playback speed, choose which cars to preview (none, the selected lanes, all),
-colour lanes by type, speed, altitude or signals, preview a density, and limit the Scene view to an altitude band.
-**Drive renderer** puts the preview time and density on the network's renderer (and any extra preview renderers, for
-example lane lights running on the same clock) through a MaterialPropertyBlock that is never saved.
+colour lanes by type, speed, altitude or signals, preview a density, and limit the Scene view to a band of heights.
+**Freeze the real traffic here** puts the preview time and density on the network's renderer (and any extra preview
+renderers, for example lane lights running on the same clock) through a MaterialPropertyBlock that is never saved, so
+the preview boxes and the rendered cars line up.
 
 ### Scene view
 
@@ -144,31 +153,35 @@ example lane lights running on the same clock) through a MaterialPropertyBlock t
 
 ### Lanes tab
 
-Add lanes, filter the list by name, type and altitude, select, frame, duplicate, reverse or delete them. A single
-selection shows its shape, corridor, speed (with km/h), lap length and time, and its **Locked** flag; a dock also
-offers **Plan approach**. A multiple selection offers batch edits: speed, speed factor, moving up or down, weave,
-enable, corridor, **Lock** / **Unlock**, **Plan approaches** for its docks and **Back off bays** (see Landings).
-Locked lanes show `[locked]` in the list. A rail lane lists its control points (each with an optional corner radius
-of its own; **+** inserts one half way to the next) and its stops (name, metres along the path, seconds standing), with
-the circuit flag, corner radius, wheelbase, fades, stop ramp, swing, the lap period and **Fit lap**.
+Add lanes with one button per type (in its colour), filter the list by name and type (the Preview's heights limit it
+too), select, frame, duplicate, reverse or delete them. The list shows each lane's type, height, speed, cars and lap;
+locked lanes carry a lock. A single selection shows its details in sections - General (name, corridor, enabled,
+**Locked**), Shape, Motion (speed with km/h, lap length and time) and Advanced; a dock also offers **Plan approach**
+and its visit timeline. A multiple selection offers batch edits: speed, speed factor, moving up or down, weave,
+enable, corridor, **Lock** / **Unlock**, **Plan approaches** for its docks and **Back off bays** (see Landings). A rail
+lane lists its control points (each with an optional corner radius of its own; **+** inserts one half way to the next)
+and its stops (name, metres along the path, seconds standing), with the circuit flag, corner radius, wheelbase, fades,
+stop ramp, swing (with the largest swing in degrees), the lap period and **Fit lap**.
 
 ### Cars tab
 
 The fleet of the selected lane: platoons (spacing per car, gap inside a platoon, spread between platoons, platoon sizes)
 or an even spread (count, jitter), a seed and the kind mix. **Populate** replaces the lane's unlocked cars;
 **Copy fleet to selected** and **Populate selected** work on many lanes at once. Every car can be edited: kind, variant
-(automatic from its seed, or forced), phase, paint, glow, underglow and head-light beams, lock. The census counts every
-kind and variant in the network. On a rail lane the fleet is trains: how many, carriages per train, the pitch
+(automatic from its seed, or forced), position along the lap, paint, glow, underglow and head-light beams, lock. The
+kind mix and the census are drawn as bars of the kinds' shares. The census counts every kind and variant in the
+network. On a rail lane the fleet is trains: how many, carriages per train, the pitch
 between carriage middles and the body variants of the front, middle and rear carriage.
 
 ### Signals tab
 
-Timing (cycle, amber, all red, reaction), queue model (following shift, jam gap, stop line clearance, load) and the
-crossing rule, then Detect, Simulate signals and Verify gaps, and the list of intersections with their queues.
+Detect, Simulate signals and Verify gaps first, then the timing (cycle, amber, all red, reaction) with a picture of
+one cycle per phase, the queue model (driver lag, gap when stopped, stop line set-back, load), the crossing rule and the
+list of intersections with their queues.
 
 ### Vehicles tab
 
-The vehicle set's kinds: name, livery rules, bank in loops, light chances, extent along the lane (used by the queue
+The vehicle set's kinds, one folding card each with its body count: name, livery rules, bank in loops, light chances, extent along the lane (used by the queue
 simulation; **Measure** takes it from the bodies). Each kind has body variants picked per car from its seed by share,
 each a procedural body or a model asset, with a **scale** (width, height, length about the car's origin) for sizing a
 body without editing it - lights move with it, beams keep their length, the Blender export stays unscaled. Measure the
@@ -177,9 +190,10 @@ the showroom (one of every body in a grid, every emergency bar on), the extents 
 
 ### Build tab
 
-Output (mesh asset refilled in place, mesh name, renderer scene path, materials for a new renderer, preview renderers,
-bounds, density ranks, the JSON export and its format), companion networks, speed rules, clearance settings, the
-approach planner's settings, then Validate, Check clearance and Build mesh, and the JSON import and export.
+Validate, Check clearance and Build mesh first, with the issues found as a list (**Show** selects the lane and frames
+the place). Then Output (mesh asset refilled in place, mesh name, renderer scene path), Rendering (materials for a new
+renderer, preview renderers, bounds, density ranks), Export and import (the JSON export and its format, companion
+networks, the JSON imports), speed rules, clearance settings and the approach planner's settings.
 
 ## Speed rules
 
@@ -236,11 +250,13 @@ tail; -1 lets the seed choose). Trains are spread evenly over the lap and share 
 hides as one.
 
 **How a carriage sits on the rail.** It keeps two points on the path, half the lane's **wheelbase** before and behind
-its middle (its bogies), and stands between them: in a curve the body follows the chord, on a grade it pitches. The
-path's own point between the bogies lies outside that chord by the curve's sagitta; from it the shader takes the
-curvature and lets the carriage swing out like a pendulum, by the speed it really has (**Swing** 1 = the full pendulum
-angle, at most 17 degrees; 0 = never; a standing train hangs straight). The lane path is where the vehicle's origin
-runs: a body modelled below its origin hangs under the rail, one modelled above it rides on top. No bob, no weave.
+its middle (its bogies), and stands between them: in a curve the body follows the chord, on a grade it pitches. In a
+curve it swings out like a pendulum, by the speed it really has. The shader measures the curve over a stretch of track
+that ends at the front bogie and grows with the speed (half the wheelbase plus 0.7 s of travel to each side of its
+middle), so a carriage swings out gradually once its front bogie is in the curve and settles again after the curve,
+instead of snapping over within one wheelbase of travel. **Swing** 1 = the full pendulum angle, eased into at most 15
+degrees; 0 = never; 0.3 to 0.5 looks calm; a standing train hangs straight. The planner shows the largest swing of a
+rail at its speed, and where on the track it happens. The lane path is where the vehicle's origin runs: a body modelled below its origin hangs under the rail, one modelled above it rides on top. No bob, no weave.
 
 **Stops.** A stop is a point on the rail and a dwell time. The train's front stands where the path comes closest to
 the point. Braking into a stop and pulling away each take the lane's **stop ramp**, and the tail lights brighten as

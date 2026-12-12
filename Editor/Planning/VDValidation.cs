@@ -411,9 +411,7 @@ namespace OTTLabs.VertexDrive
                         if (f.sqrMagnitude < 1e-6f) continue;
                         f.Normalize();
                         var centre = (p1 + p2) * 0.5f;
-                        var side = Vector3.Cross(Vector3.up, f).normalized;
-                        float kappa = 2f * Vector3.Dot(path.Point(s) - centre, side) / (a * a);
-                        float roll = Mathf.Clamp(l.speed * l.speed * kappa / 9.81f, -0.3f, 0.3f) * l.RailSwing;
+                        float roll = VDRail.Swing(path, path.closed, s, a, l.speed, l.RailSwing);
                         var rot = Quaternion.AngleAxis(roll * Mathf.Rad2Deg, f) * Quaternion.LookRotation(f, Vector3.up);
                         yield return new VDSweepBox { centre = centre + rot * new Vector3(0f, (bottom + top) * 0.5f, 0f), rotation = rot, half = half, s = s, phase = "path" };
                     }

@@ -39,8 +39,12 @@ the same place, and hang exactly on the rail geometry you build for them.
 5. `Validate`, then `Clearance` with the rail's own mesh and the stations among the obstacles, then `Build`.
 
 ## Pitfalls
-- **A carriage swings out where the rail curves** (pendulum, up to 17 degrees at `swing` 1, by the lane's speed). A
-  curve whose outside is a platform's side must end 5 m or more before the platform; Clearance sweeps the swung body.
+- **A carriage swings out where the rail curves** (pendulum by the speed it really has, eased into at most 15 degrees
+  at `swing` 1; 0.3 to 0.5 looks calm). The curve is measured over the track behind the front bogie, half the
+  wheelbase plus 0.7 s of travel to each side, so the swing builds up once the front bogie is in the curve and fades
+  out over wheelbase/2 + 1.4 s x speed past the curve's end (about 18 m at 38 km/h). A platform on the outside of a curve
+  must start that far after it; Clearance sweeps the swung body. Shader (`railSwing`), `VDRail.Swing` and Clearance
+  share the formula - change all three together.
 - The carriage stands on the CHORD between its two bogies (`wheelbase`): in a curve of radius R its middle lies
   wheelbase^2 / (8 R) inside the path. Rigid bogie plates beside a beam need that much air.
 - A rail runs one way. Open rails: both ends must be out of sight (fog, a tunnel, a depot, far away) - the train

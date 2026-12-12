@@ -23,6 +23,9 @@ namespace OTTLabs.VertexDrive
         static readonly BoxBoundsHandle BoxHandle = new BoxBoundsHandle();
         static readonly List<Vector3> Segs = new List<Vector3>(40000);
 
+        /// <summary>The colour of a lane type (the planner's pills and the Scene view in colour mode Type).</summary>
+        public static Color TypeColour(VDLaneType t) => TypeColours[Mathf.Clamp((int)t, 0, TypeColours.Length - 1)];
+
         public static Color LaneColour(VertexDrivePlanner w, VDLane l)
         {
             switch (w.colourMode)

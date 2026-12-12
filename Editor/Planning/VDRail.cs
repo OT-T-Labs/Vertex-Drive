@@ -84,6 +84,28 @@ namespace OTTLabs.VertexDrive
         public const int MaxPoints = 512, MaxStops = 6;
         /// <summary>An arc is cut into chords that turn at most this much (degrees) and are at most MaxChord long.</summary>
         public const float ArcStep = 3f, MaxChord = 4f;
+        /// <summary>The swing in a turn (VertexDrive.cginc railSwing): the curvature is read over the stretch of path that
+        /// ends at the front bogie and reaches back twice (half wheelbase + SwingResponse seconds of travel); the angle
+        /// approaches SwingMax radians softly.</summary>
+        public const float SwingResponse = 0.7f, SwingMax = 0.26f;
+
+        /// <summary>How far a carriage swings out (radians, + to the left of its heading) with its middle at lane metre s,
+        /// its bogies halfWheelbase before and behind it, at speed v (m/s), for the lane's swing (0..1). The CPU twin of
+        /// the shader's railSwing: keep both in step.</summary>
+        public static float Swing(VDRailPath path, bool closed, float s, float halfWheelbase, float v, float swing)
+        {
+            float L = path.length;
+            if (L <= 0f || path.pts.Length < 2) return 0f;
+            float d = halfWheelbase + v * SwingResponse, c = s + halfWheelbase - d;
+            float s0 = c - d, s2 = c + d;
+            if (closed) { c -= L * Mathf.Floor(c / L); s0 -= L * Mathf.Floor(s0 / L); s2 -= L * Mathf.Floor(s2 / L); }
+            Vector3 q0 = path.Point(Mathf.Clamp(s0, 0f, L)), q1 = path.Point(Mathf.Clamp(c, 0f, L)), q2 = path.Point(Mathf.Clamp(s2, 0f, L));
+            var chord = q2 - q0;
+            float hc = Mathf.Max(0.5f * chord.magnitude, 0.1f);
+            var side = Vector3.Cross(Vector3.up, chord + new Vector3(0f, 0f, 1e-5f)).normalized;
+            float kappa = 2f * Vector3.Dot(q1 - (q0 + q2) * 0.5f, side) / (hc * hc);
+            return SwingMax * (float)System.Math.Tanh(v * v * kappa / (9.81f * SwingMax)) * swing;
+        }
 
         sealed class Cache { public int hash; public VDRailPath path; }
         static readonly ConditionalWeakTable<VDLane, Cache> Paths = new ConditionalWeakTable<VDLane, Cache>();
