@@ -268,7 +268,7 @@ namespace OTTLabs.VertexDrive
         }
     }
 
-    /// <summary>Settings of the signal simulation (VDSignals; the planner's traffic_signals.py rules).</summary>
+    /// <summary>Settings of the signal simulation (VDSignals).</summary>
     [Serializable]
     public class VDSignalSettings
     {
@@ -356,9 +356,9 @@ namespace OTTLabs.VertexDrive
 
     public enum VDExportFormat
     {
-        /// <summary>lanes + cars + signals (traffic_lanes.json).</summary>
+        /// <summary>lanes + cars + signals (the planner JSON).</summary>
         Planner,
-        /// <summary>pads + parked cars + landing cars (city_parking.json): motionless hover lanes with parked lights become
+        /// <summary>pads + parked cars + landing cars (the parking JSON): motionless hover lanes with parked lights become
         /// parked cars, dock lanes landing cars; the target file's other blocks (the pad layout) are kept.</summary>
         Parking,
     }

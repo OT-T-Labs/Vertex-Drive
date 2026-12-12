@@ -1,8 +1,7 @@
 // MIT License - Copyright (c) 2026 OT&T Labs - see LICENSE.md
 //
-// The classic vehicle set: the nine kinds of the Cyrus Apartment's flying traffic with their body variants, palettes
-// and paint variety exactly as that city was built (variant shares, extents for the signal queues, bank scales, light
-// chances, showroom looks).
+// The classic vehicle set: nine kinds with their body variants, palettes and paint variety (variant shares, extents for
+// the signal queues, bank scales, light chances, showroom looks).
 
 using System.Collections.Generic;
 using UnityEngine;

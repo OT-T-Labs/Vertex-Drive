@@ -9,7 +9,7 @@ symptoms:
   - traffic has to look the same for every player without networking per car
 packages: [de.ott-labs.ott-vertex-drive 0.1.6, de.ott-labs.ottlabs-mcp 1.14.0]
 verified: 2026-10-26
-source: OTT Vertex Drive (Cyrus Apartment city, 74 lanes, 1485 cars)
+source: OTT Vertex Drive (a city of 74 lanes and 1485 cars)
 ---
 
 ## When
@@ -57,8 +57,8 @@ editor-only; at runtime only the mesh, its materials and the clock behaviour rem
   long ones), then `Simulate` and `VerifyGaps` - the old stops overlap longer bodies. A body longer than a dock bay needs
   a forced variant on the parked and dock cars; taller ones may touch the pads' fixtures: `Clearance`, `BackOffBays`.
 - Derived assets fall behind silently: a lane-light mesh built from an earlier export shows the old phases while the
-  cars stop on the new ones (seen 2026-10-27: 44 % of the stop-line crossings happened on a red light). Subscribe to
-  `VDBuild.Built` and rebuild them after every build, and compare their baked offsets with the export in a check.
+  cars stop on the new ones, and cars cross on red. Subscribe to `VDBuild.Built` and rebuild them after every build,
+  and compare their baked offsets with the export in a check.
 
 ## Related
 - [[vertex-drive/api]]

@@ -63,14 +63,13 @@ float _TrafficDensity;
 
 float trafficOn(float rank) { return rank < _TrafficDensity ? 1.0 : 0.0; }
 
-// the shared traffic clock (2026-10-02): trafficTime, and every rate below snapped by trafficRate / trafficOmega
+// the shared traffic clock: trafficTime, and every rate below snapped by trafficRate / trafficOmega
 #include "VertexDriveClock.cginc"
 
-// The lane data (2026-10-12): until then every vertex carried its vehicle's A, B, C and S (64 of its 112 bytes, the same
-// values on all vertices of a car). Now VDMeshWriter writes each distinct record once into a float texture - 4 texels
-// per vehicle (A, B, C, S) in rows of the texture's width, a multiple of 4 - stored in the mesh asset and bound to the
-// renderer's materials as _VDData; a vertex keeps the record's index in uv1.x (full precision) and is 48 bytes. Point
-// loads, no sampler: the values arrive bit for bit as written, so the motion is the same as before.
+// The lane data: VDMeshWriter writes each distinct vehicle record once into a float texture - 4 texels per vehicle (A,
+// B, C, S) in rows of the texture's width, a multiple of 4 - stored in the mesh asset and bound to the renderer's
+// materials as _VDData; a vertex keeps the record's index in uv1.x (full precision) and is 48 bytes. Point loads, no
+// sampler: the values arrive bit for bit as written.
 Texture2D<float4> _VDData;
 
 void vdLane(float id, out float4 A, out float4 B, out float4 C, out float4 S)
@@ -233,14 +232,12 @@ CarFrame carFrame(float4 A, float4 B, float4 C, float4 S, float t)
             }
             rem -= seg + arc;
         }
-        // 2026-10-01 (user: "When traffic is doing turn when it starts to steer left it sort of flips into the start of the
-        // curve. This is heavily noticeable on busses"): the bank snapped to its full angle (v^2 / (g r), up to 26 degrees
-        // here) the moment a car entered a corner arc and dropped back at its end, and the yaw rate jumped from 0 to v / r.
-        // Now the nose eases through the 90 degrees (smoothstep: no yaw rate at the arc's ends; it lags, then leads the
-        // tangent by up to 8.7 degrees, a slight hover drift), and the bank swells in over the first 35 % of the arc and
-        // out over the last 35 %. Heavy vehicles bank less: S.x = the generator's bank scale per kind on loop lanes (bus
-        // 0.35, van 0.6, blimp -1 = none, the rest 1; 0 = an old mesh = 1). The same offset turns both directions: walked
-        // backwards (clockwise) the eased angle mirrors, since smoothstep(1 - u) = 1 - smoothstep(u).
+        // The nose eases through the 90 degrees (smoothstep: no yaw rate at the arc's ends; it lags, then leads the
+        // tangent by up to 8.7 degrees, a slight hover drift), and the bank (v^2 / (g r)) swells in over the first 35 %
+        // of the arc and out over the last 35 %, so neither snaps where a car enters or leaves a corner. Heavy vehicles
+        // bank less: S.x = the kind's bank scale on loop lanes (bus 0.35, van 0.6, blimp -1 = none, the rest 1; 0
+        // counts as 1). The same offset turns both directions: walked backwards (clockwise) the eased angle mirrors,
+        // since smoothstep(1 - u) = 1 - smoothstep(u).
         float ease = onArc * (smoothstep(0.0, 1.0, arcU) - arcU) * 1.5707963;
         float ce = cos(ease), se = sin(ease);
         tg = float2(tg.x * ce - tg.y * se, tg.x * se + tg.y * ce);

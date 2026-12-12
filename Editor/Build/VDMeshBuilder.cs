@@ -1,6 +1,6 @@
 // MIT License - Copyright (c) 2026 OT&T Labs - see LICENSE.md
 //
-// The mesh builder of OTT Vertex Drive (moved from the Cyrus Apartment's CityTrafficGenerator, 2026-10-11).
+// The mesh builder of OTT Vertex Drive.
 // Per vehicle (the lane data texture, VDMeshWriter): A / B = lane parameters, C = (path type + 10 x lap period, speed,
 //   phase, seed), S = stops (q1, d1, q2, d2) on signalled lanes; loop lanes: x = the kind's bank scale; dock lanes: the
 //   visit's timing. The builder still collects them per vertex (uv1 / uv2 / uv3 / uv5); the writer keeps one record per car.
@@ -27,11 +27,11 @@ namespace OTTLabs.VertexDrive
     /// shader) and the standard light colours.</summary>
     public static class VDParts
     {
-    // body parts (uv0.x) - shaded in City Traffic.shader
+    // body parts (uv0.x) - shaded by VertexDriveBody.shader
     public const int Paint = 0, Glass = 1, Head = 2, Tail = 3, Under = 4, Thruster = 5, TaxiSign = 6, PoliceBar = 7,
               Amber = 8, Screen = 9, NavRed = 10, NavGreen = 11, Strobe = 12, Windows = 13, Trim = 14, Rotor = 15,
               EmergencyBar = 16;      // blinks by side in the vertex colour (ambulance red / white, fire red / amber)
-    // glow kinds (uv0.x) - City Traffic Glow.shader
+    // glow kinds (uv0.x) - VertexDriveGlow.shader
     public const int GHead = 0, GTail = 1, GOmni = 2, GNav = 3, GStrobe = 4, GPolice = 5, GBeam = 6, GSearch = 7, GThrust = 8;
 
 
@@ -127,13 +127,13 @@ namespace OTTLabs.VertexDrive
         // normal of its faces. `over(yFrac, omega)` may hand a quad another part / colour (yFrac -1..1 up the body,
         // omega = angle around y: 0 = +x side, pi/2 = +z front); `seams` = extra rings (y fractions) so those bands
         // get crisp edges. Vertices are shared inside a part and duplicated only along part seams.
-        // alongZ (2026-10-06): the pole axis lies along z instead of y (tanks, pipes): h stays in vehicle space (x half
-        // width, y half height, z half length), `over` then gets the z fraction (-1 rear .. 1 front) and omega
-        // around z (0 = +x side, pi/2 = top); the taper runs along z.
-        // hardCaps (2026-10-07, default for eps <= 0.15, the crisp boxes): the two cap fans use the pole normal and do
-        // not pull the cap rings' normals, so a flat top stays flat - with the averaged normals the ring's tilt was
-        // interpolated across the fan and drew a pyramid of creases on the ambulance's roof. The vertical edges stay
-        // rounded; the cap ring is duplicated (one normal for the fan, one for the side bands).
+        // alongZ: the pole axis lies along z instead of y (tanks, pipes): h stays in vehicle space (x half width, y
+        // half height, z half length), `over` then gets the z fraction (-1 rear .. 1 front) and omega around z (0 = +x
+        // side, pi/2 = top); the taper runs along z.
+        // hardCaps (default for eps <= 0.15, the crisp boxes): the two cap fans use the pole normal and do not pull the
+        // cap rings' normals, so a flat top stays flat (averaged normals would carry the ring's tilt across the fan and
+        // crease it). The vertical edges stay rounded; the cap ring is duplicated (one normal for the fan, one for the
+        // side bands).
         public void Shell(Vector3 c, Vector3 h, float eps, int part, Color color, int rings = 5, int segs = 12,
                           float topX = 1f, float topZ = 1f, float shiftZ = 0f,
                           Func<float, float, (int part, Color col)?> over = null, float[] seams = null, bool alongZ = false,
@@ -182,7 +182,7 @@ namespace OTTLabs.VertexDrive
             }
             // vertices are shared inside one part AND colour; a band of another colour in the same part (the tanker's
             // red band, the ambulance's stripe) gets its own ring vertices, otherwise its colour would bleed into the
-            // neighbouring faces as a gradient (2026-10-10, user: "the colour band on the tank")
+            // neighbouring faces as a gradient
             var cache = new Dictionary<(int, int, int, int, Color), int>();
             int Vtx(int j, int s, int prt, Color cl, int cap)            // cap: -1 / +1 = the fan's pole normal, 0 = smooth
             {
@@ -346,16 +346,16 @@ namespace OTTLabs.VertexDrive
     /// checks channel ranges.</summary>
     public static class VDMeshWriter
     {
-        // The vertex layout (2026-10-12: 112 -> 48 bytes per vertex; 2026-10-01: 136 -> 112). The lane data A / B / C / S is
-        // the same on every vertex of a car and took 64 bytes of each: every distinct record is now written once into a
-        // float texture (4 texels per vehicle, RGBAFloat, stored in the mesh asset, bound to the renderer's materials as
-        // _VDData by VDLaneData.Bind; VertexDrive.cginc vdLane reads it back bit for bit) and a vertex keeps the record's
-        // index in uv1.x (Float32: exact). Half precision for the normal (unit vectors, or a light's anchor within metres
-        // of the vehicle's origin: under a millimetre per metre), the colour (rgb + emission up to 3), uv0 (part kind, u, v,
-        // glow size) and uv4 (kind / facing, flags / blink phase, beam length, rank); full precision for the position
-        // (vehicle space: details sit millimetres proud of a body). The shaders read every channel as float; the input
-        // assembler converts. 16-bit indices when the vertex count allows it. The mesh stays readable: Player Settings'
-        // vertex compression only applies to meshes that are not.
+        // The vertex layout: 48 bytes per vertex. The lane data A / B / C / S is the same on every vertex of a car, so
+        // every distinct record is written once into a float texture (4 texels per vehicle, RGBAFloat, stored in the
+        // mesh asset, bound to the renderer's materials as _VDData by VDLaneData.Bind; VertexDrive.cginc vdLane reads
+        // it back bit for bit) and a vertex keeps the record's index in uv1.x (Float32: exact). Half precision for the
+        // normal (unit vectors, or a light's anchor within metres of the vehicle's origin: under a millimetre per
+        // metre), the colour (rgb + emission up to 3), uv0 (part kind, u, v, glow size) and uv4 (kind / facing, flags /
+        // blink phase, beam length, rank); full precision for the position (vehicle space: details sit millimetres
+        // proud of a body). The shaders read every channel as float; the input assembler converts. 16-bit indices when
+        // the vertex count allows it. The mesh stays readable: Player Settings' vertex compression only applies to
+        // meshes that are not.
         [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
         public struct PackedVertex
         {
@@ -526,8 +526,8 @@ namespace OTTLabs.VertexDrive
 
         public static Mesh Fill(VDMeshBuilder b, string meshPath, string name, Bounds bounds)
         {
-            // refill the existing asset in place (Clear + Set*): CopySerialized into a mesh that is already on the GPU left
-            // stale buffers when the vertex count changed (triangles stretched between vehicles)
+            // refill the existing asset in place (Clear + Set*): CopySerialized into a mesh that is already on the GPU
+            // keeps its old buffers when the vertex count changes
             var mesh = AssetDatabase.LoadAssetAtPath<Mesh>(meshPath);
             bool create = mesh == null;
             if (create) mesh = new Mesh();
@@ -554,7 +554,7 @@ namespace OTTLabs.VertexDrive
         }
     }
 
-    /// <summary>Binds a build's lane data texture to its renderer's materials (2026-10-12). The texture belongs to one mesh,
+    /// <summary>Binds a build's lane data texture to its renderer's materials. The texture belongs to one mesh,
     /// so a material serves one build: a material whose _VDData already holds another build's texture (the same materials
     /// on two networks' renderers, the showroom) stays as it is and the renderer gets a copy for this build,
     /// "material (mesh name)" next to it. The copies are refreshed from their source on every build (shader, values,

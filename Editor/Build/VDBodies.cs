@@ -1,11 +1,11 @@
 // MIT License - Copyright (c) 2026 OT&T Labs - see LICENSE.md
 //
-// The classic procedural vehicle bodies of OTT Vertex Drive (moved from the Cyrus Apartment's CityTrafficGenerator and
-// CityTrafficVariants, 2026-10-11): spinner, roadster, hover bike, sedan, pickup, SUV, limo, taxi, van, box truck,
-// flatbed, tanker, ambulance, fire tender, tow truck, bus, container semi, tanker semi, police spinner, drone, blimp and
-// the far light car. Vehicle space: +z forward, +y up, metres, the body standing on y = 0. VDBodies.Ids lists them;
-// VDBodies.Build(builder, id, context) makes one. Each body registers the colours it derives from the car in
-// builder.Slots (paint, roof, glow, cargo, hull, tank ...), so a model body can be recoloured per car like it.
+// The classic procedural vehicle bodies of OTT Vertex Drive: spinner, roadster, hover bike, sedan, pickup, SUV, limo,
+// taxi, van, box truck, flatbed, tanker, ambulance, fire tender, tow truck, bus, container semi, tanker semi, police
+// spinner, drone, blimp and the far light car. Vehicle space: +z forward, +y up, metres, the body standing on y = 0.
+// VDBodies.Ids lists them; VDBodies.Build(builder, id, context) makes one. Each body registers the colours it derives
+// from the car in builder.Slots (paint, roof, glow, cargo, hull, tank ...), so a model body can be recoloured per car
+// like it.
 
 using System;
 using System.Collections.Generic;
@@ -54,9 +54,10 @@ namespace OTTLabs.VertexDrive
 
         // Spinner: ONE body shell from the tail (-2.37) to the nose (3.26), the top sheared back (shiftZ) so the bonnet
         // slopes down to a shovel nose with the head lights sunk into it; the flat rear deck carries the tail bar under
-        // the spoiler. Extent front 3.26 (+ sprites) / rear -2.55 (spoiler) - traffic_signals.py EXTENT kind 0 / 5.
-        // open = roadster (2026-10-06): no canopy; a dark cockpit tub rising from the deck, a raked windscreen, two seat backs
-        // and a roll hoop instead (the tub's top is 8.5 cm above the body's flat top so nothing is coplanar).
+        // the spoiler. Extent front 3.26 (+ sprites) / rear -2.55 (spoiler): the classic extents of kinds 0 and 5
+        // (VDClassic).
+        // open = roadster: no canopy; a dark cockpit tub rising from the deck, a raked windscreen, two seat backs and a
+        // roll hoop instead (the tub's top is 8.5 cm above the body's flat top so nothing is coplanar).
         static void Spinner(VDMeshBuilder b, Color paint, Color roof, Color glowC, int flags, bool police, bool open = false)
         {
             b.Shell(new Vector3(0, 0.42f, 0.5f), new Vector3(0.975f, 0.275f, 2.9f), 0.3f, Paint, paint, 5, 16, 0.92f, 0.9f, -0.06f);
@@ -138,8 +139,8 @@ namespace OTTLabs.VertexDrive
             var hull = new Color(paint.r * 0.8f + 0.06f, paint.g * 0.8f + 0.07f, paint.b * 0.8f + 0.08f, 0f);
             b.Slots["hull"] = hull;
             var win = new Color(1f, 0.82f, 0.58f, 1.1f);
-            // window band in the skin; its bottom seam (y 1.452) stays above the shader's window-cell edge at y 1/0.7
-            // (a seam at 0.02 = y 1.426 left a 3 mm row of foreign cells along the band's lower edge)
+            // window band in the skin; its bottom seam (y 1.452) stays above the shader's window-cell edge at y 1/0.7,
+            // so no row of the next cells shows along the band's lower edge
             b.Shell(new Vector3(0, 1.4f, 0), new Vector3(1.4f, 1.3f, 6.0f), 0.15f, Paint, hull, 5, 14, 0.97f, 0.98f, 0f,
                     (yf, w) => yf > 0.04f && yf < 0.67f ? (Sides(w) ? (Windows, win) : (Front(w) ? (Glass, GlassC) : ((int, Color)?)null)) : null,
                     new[] { 0.04f, 0.67f });
@@ -282,9 +283,9 @@ namespace OTTLabs.VertexDrive
 
         // ---------------------------------------------------------------- kind 0: spinner family
 
-        // Hover bike (closed, 2026-10-07, user: "closed bikes where you don't see the pilot"): a slim teardrop body with a
-        // dark canopy over the cockpit (a spine in the roof colour on top), a keel below, two small tail fins, one thruster,
-        // one head and one tail light. z -1.4 .. 1.5, 0.98 m wide over the fins, 1.25 m tall.
+        // Hover bike (closed): a slim teardrop body with a dark canopy over the cockpit (a spine in the roof colour on
+        // top), a keel below, two small tail fins, one thruster, one head and one tail light. z -1.4 .. 1.5, 0.98 m
+        // wide over the fins, 1.25 m tall.
         static void Bike(VDMeshBuilder b, Color paint, Color roof, Color glowC, int flags)
         {
             var bc = new Vector3(0, 0.55f, 0.1f); var bh = new Vector3(0.32f, 0.26f, 1.3f);
@@ -431,7 +432,7 @@ namespace OTTLabs.VertexDrive
         static void Tanker(VDMeshBuilder b, Color paint, float seed)
         {
             TruckCab(b, paint);
-            var tankC = SilverC;                                            // always silver, as modelled (2026-10-10, user)
+            var tankC = SilverC;                                            // always silver
             b.Shell(new Vector3(0, 1.5f, -1.05f), new Vector3(1.05f, 1.05f, 2.2f), 0.45f, Paint, tankC, 7, 14, 1f, 1f, 0f,
                     (zf, w) => zf > -0.12f && zf < 0.12f ? (Paint, HazardRedC) : ((int, Color)?)null, new[] { -0.12f, 0.12f }, true);
             b.Box(new Vector3(0, 0.6f, -2.3f), new Vector3(2.0f, 0.5f, 0.4f), Trim, TrimC);                                  // saddles
@@ -530,7 +531,7 @@ namespace OTTLabs.VertexDrive
         static void TankerSemi(VDMeshBuilder b, Color paint, float seed)
         {
             SemiCab(b, paint);
-            var tankC = SilverC;                                            // always silver, as modelled (2026-10-10, user)
+            var tankC = SilverC;                                            // always silver
             b.Shell(new Vector3(0, 1.55f, -1.65f), new Vector3(1.18f, 1.18f, 4.25f), 0.4f, Paint, tankC, 9, 14, 1f, 1f, 0f,
                     (zf, w) => zf > -0.07f && zf < 0.07f ? (Paint, HazardRedC) : ((int, Color)?)null, new[] { -0.07f, 0.07f }, true);
             b.Box(new Vector3(0, 0.75f, -4.6f), new Vector3(2.3f, 0.6f, 0.5f), Trim, TrimC);                                 // saddles

@@ -1,7 +1,7 @@
 // MIT License - Copyright (c) 2026 OT&T Labs - see LICENSE.md
 //
-// Signalled intersections (C# port of the Cyrus Apartment's traffic_signals.py). The traffic stays a pure vertex-shader
-// system: a car's position is a closed function of time. Stops are possible because a signalled lane is periodic:
+// Signalled intersections. The traffic stays a pure vertex-shader system: a car's position is a closed function of
+// time. Stops are possible because a signalled lane is periodic:
 //  * every signal runs the same cycle T; a signalled lane's lap period P is a whole multiple of T, so a car meets the same
 //    signal phase on every lap;
 //  * the lane's flow is capped below the intersection capacity, so the queue empties within every green and one lap does

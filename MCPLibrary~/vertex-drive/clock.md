@@ -10,7 +10,7 @@ symptoms:
   - traffic in the editor runs from a different time than the planner preview
 packages: [de.ott-labs.ott-vertex-drive 0.1.6, UdonSharp]
 verified: 2026-10-20
-source: OTT Vertex Drive (the clock of the Cyrus Apartment city)
+source: OTT Vertex Drive
 ---
 
 ## Facts

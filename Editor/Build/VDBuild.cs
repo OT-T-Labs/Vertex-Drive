@@ -323,7 +323,7 @@ namespace OTTLabs.VertexDrive
             return (created ? "; created " + path : (changed ? "; mesh assigned to " + path : "")) + lanes;
         }
 
-        /// <summary>A scene object by its hierarchy path ("City/City Traffic").</summary>
+        /// <summary>A scene object by its hierarchy path ("Vertex Drive/Traffic").</summary>
         public static GameObject FindScenePath(string path)
         {
             var go = GameObject.Find(path);

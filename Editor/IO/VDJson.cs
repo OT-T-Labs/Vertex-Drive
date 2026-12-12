@@ -1,6 +1,6 @@
 // MIT License - Copyright (c) 2026 OT&T Labs - see LICENSE.md
 //
-// The planner JSON (the Cyrus Apartment's traffic_lanes.json format) in and out of a network:
+// The planner JSON in and out of a network:
 //   lanes  [{t, a[4], b[4], speed, speed0, name, P, sig[]}]       t = path type, P = lap period (0 = free), sig = approaches
 //   cars   [{lane, kind, phase, seed, paint[3], glow[3], flags, st[4]}]   st = stops (q1, d1, q2, d2)
 //   rail lanes (t 5) add pts[3 n] (control points), radius, radii[n], closed (0 / 1), wheelbase, stops[4 k] (x, y, z,
@@ -231,7 +231,7 @@ namespace OTTLabs.VertexDrive
         }
 
         /// <summary>Writes the network as a parking file: motionless hover lanes (their first car) as parked cars, dock lanes
-        /// as landing cars; the target file's "pads" block (the pad layout written by the city generator) is kept.</summary>
+        /// as landing cars; the target file's "pads" block (the pad layout) is kept.</summary>
         public static string ExportParking(VertexDriveNetwork net, string jsonPath)
         {
             string full = FullPath(jsonPath);

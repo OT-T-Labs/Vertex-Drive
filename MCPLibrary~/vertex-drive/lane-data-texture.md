@@ -11,7 +11,7 @@ symptoms:
   - custom traffic shader draws every car at the origin
 packages: [de.ott-labs.ott-vertex-drive 0.1.6]
 verified: 2026-10-20
-source: OTT Vertex Drive (City Traffic and City Parked Cars share the materials)
+source: OTT Vertex Drive (a traffic network and a parked-cars network sharing the materials)
 ---
 
 ## Symptom

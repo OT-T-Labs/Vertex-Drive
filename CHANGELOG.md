@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Comments, the shader notes and the MCP library entries describe the code only: no change dates, no history of how it
+  got there, no references to the project the package grew out of. Stale shader names in comments now name the
+  package's own shaders. No change in behaviour.
+
 ## 0.1.6 - 2026-12-12
 
 - **Calmer rail swing.** A carriage measures the curve over a stretch of track that ends at its front bogie and grows

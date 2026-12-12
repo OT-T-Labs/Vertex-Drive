@@ -61,7 +61,7 @@ namespace OTTLabs.VertexDrive
             var M = LaneMatrix(net);
             // The Scene view's Gizmos button hides the planner's drawing like any gizmo: lanes, intersections, the car
             // preview, the selected lane's handles and the status box; hidden lanes cannot be picked, so clicks select
-            // scene objects as usual. An add tool the user started stays visible, so its clicks are never blind.
+            // scene objects as usual. An add tool in progress stays visible, so its clicks are never blind.
             if (!sv.drawGizmos)
             {
                 if (w.addType < 0) return;
