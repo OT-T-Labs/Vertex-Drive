@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.7 - 2026-12-12
 
 - Comments, the shader notes and the MCP library entries describe the code only: no change dates, no history of how it
   got there, no references to the project the package grew out of. Stale shader names in comments now name the

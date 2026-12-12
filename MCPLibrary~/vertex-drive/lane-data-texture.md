@@ -9,7 +9,7 @@ symptoms:
   - the renderer's material is named after a mesh, in parentheses
   - material changes do not show on the parked cars or the showroom
   - custom traffic shader draws every car at the origin
-packages: [de.ott-labs.ott-vertex-drive 0.1.6]
+packages: [de.ott-labs.ott-vertex-drive 0.1.7]
 verified: 2026-10-20
 source: OTT Vertex Drive (a traffic network and a parked-cars network sharing the materials)
 ---

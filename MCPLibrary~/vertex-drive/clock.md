@@ -8,7 +8,7 @@ symptoms:
   - two players see different cars at the same crossing
   - cars jump once every forty minutes
   - traffic in the editor runs from a different time than the planner preview
-packages: [de.ott-labs.ott-vertex-drive 0.1.6, UdonSharp]
+packages: [de.ott-labs.ott-vertex-drive 0.1.7, UdonSharp]
 verified: 2026-10-20
 source: OTT Vertex Drive
 ---

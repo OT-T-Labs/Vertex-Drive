@@ -4,7 +4,7 @@ title: "OTT Vertex Drive scripting API through the MCP: VertexDriveAPI methods, 
 kind: reference
 summary: "OTTLabs.VertexDrive.VertexDriveAPI: static string-reporting methods that take asset paths. project/list {filter: VertexDriveAPI} shows them, project/call {name: VertexDriveAPI.<Method>, kwargs} runs one. Lane types 0 line, 1 loop, 2 street, 3 hover, 4 dock; planner and parking JSON are the formats."
 tags: [vertex-drive, api, project-call, invoke_static, json, lanes]
-packages: [de.ott-labs.ott-vertex-drive 0.1.6, de.ott-labs.ottlabs-mcp 1.14.0]
+packages: [de.ott-labs.ott-vertex-drive 0.1.7, de.ott-labs.ottlabs-mcp 1.14.0]
 verified: 2026-10-20
 source: OTT Vertex Drive README, Scripting
 ---
