@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.6 - 2026-12-12
 
 - **Calmer rail swing.** A carriage measures the curve over a stretch of track that ends at its front bogie and grows
   with the speed (half the wheelbase plus 0.7 s of travel to each side), so it swings out gradually once its front
