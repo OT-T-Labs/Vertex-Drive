@@ -48,8 +48,8 @@ The only dependency is the VRChat Worlds SDK (`com.vrchat.worlds` 3.7 or later),
 5. Add the clock: an empty GameObject with an UdonBehaviour whose program source is `Runtime/Udon/VertexDriveClock`.
    Without it every player's traffic runs on their own time since joining.
 
-Scrub the preview bar to see every car where the shader will put it. **Drive renderer** freezes the rendered traffic
-at the preview time, so the boxes and the real cars line up.
+Scrub the planner's Preview to see every car where the shader will put it. **Freeze the real traffic here** freezes
+the rendered traffic at the preview time, so the boxes and the real cars line up.
 
 ## How the traffic moves
 
@@ -165,12 +165,12 @@ stop ramp, swing (with the largest swing in degrees), the lap period and **Fit l
 
 ### Cars tab
 
-The fleet of the selected lane: platoons (spacing per car, gap inside a platoon, spread between platoons, platoon sizes)
-or an even spread (count, jitter), a seed and the kind mix. **Populate** replaces the lane's unlocked cars;
-**Copy fleet to selected** and **Populate selected** work on many lanes at once. Every car can be edited: kind, variant
-(automatic from its seed, or forced), position along the lap, paint, glow, underglow and head-light beams, lock. The
-kind mix and the census are drawn as bars of the kinds' shares. The census counts every kind and variant in the
-network. On a rail lane the fleet is trains: how many, carriages per train, the pitch
+The fleet of the selected lane: platoons (spacing per car, gap inside a platoon, spread between platoons, platoon
+sizes) or an even spread (count, jitter), a seed and the kind mix. **Populate** replaces the lane's unlocked cars.
+With several lanes selected, **Copy this fleet to the selected lanes** and **Populate all** work on all of them. Every
+car can be edited: kind, variant (automatic from its seed, or forced), position along the lap, paint, glow, underglow
+and head-light beams, lock. The kind mix and the census are drawn as bars of the kinds' shares. The census counts
+every kind and variant in the network. On a rail lane the fleet is trains: how many, carriages per train, the pitch
 between carriage middles and the body variants of the front, middle and rear carriage.
 
 ### Signals tab

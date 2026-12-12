@@ -45,7 +45,7 @@ namespace OTTLabs.VertexDrive
             var l = network.LaneById(primaryLane) ?? sl[0];
             void Right()
             {
-                if (sl.Count > 1) VDGui.Chip(sl.Count + " lanes selected", VDGui.Accent, "Populate selected / Copy fleet act on all of them; the fields show the bold lane's fleet.");
+                if (sl.Count > 1) VDGui.Chip(sl.Count + " lanes selected", VDGui.Accent, "Populate all / Copy this fleet act on all of them; the fields show the bold lane's fleet.");
                 VDGui.Pill(TypeNames[(int)l.type], VDSceneTool.TypeColour(l.type), 50f);
             }
             using (new VDGui.Card("Fleet: " + l.name, l.type == VDLaneType.Rail ? "Trains are carriages that share one timetable: how many trains, how many carriages each and which bodies go first, between and last."

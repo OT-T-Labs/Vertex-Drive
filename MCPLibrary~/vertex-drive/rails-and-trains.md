@@ -59,7 +59,7 @@ the same place, and hang exactly on the rail geometry you build for them.
 
 ## Check
 `RailPath` against the geometry's own points (same count, same length); a render frozen at a time when a train stands
-at a stop (the planner's Drive renderer, or the project's own time override); `Clearance` = 0 errors.
+at a stop (the planner's Freeze the real traffic here, or the project's own time override); `Clearance` = 0 errors.
 
 ## Related
 - [[vertex-drive/plan-and-build]]
