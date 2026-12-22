@@ -1,4 +1,4 @@
-// MIT License - Copyright (c) 2026 OT&T Labs - see LICENSE.md
+// MIT License - Copyright (c) 2026 Cyrus Otter - see LICENSE.md
 //
 // The shared traffic clock of OTT Vertex Drive. The traffic is a pure function of time (lanes, phases and stops are baked
 // into the mesh), so every player sees the same cars as soon as they share a clock. This behaviour sets the global shader

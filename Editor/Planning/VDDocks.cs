@@ -1,4 +1,4 @@
-// MIT License - Copyright (c) 2026 OT&T Labs - see LICENSE.md
+// MIT License - Copyright (c) 2026 Cyrus Otter - see LICENSE.md
 //
 // The landing-approach planner. A dock lane's car arrives along a straight line from its far end to the spot above its
 // bay, settles, stands parked, lifts off while turning toward the way out and leaves along the same line (VertexDrive.cginc

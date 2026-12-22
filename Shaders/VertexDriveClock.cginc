@@ -1,4 +1,4 @@
-// MIT License - Copyright (c) 2026 OT&T Labs - see LICENSE.md
+// MIT License - Copyright (c) 2026 Cyrus Otter - see LICENSE.md
 //
 // The shared traffic clock. The traffic is a pure function of time, so every player sees the same cars once they share a
 // clock: VertexDriveClock (U#) sets the global _Udon_TrafficClock so that _Time.y + _Udon_TrafficClock = server time mod

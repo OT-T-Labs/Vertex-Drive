@@ -1,4 +1,4 @@
-// MIT License - Copyright (c) 2026 OT&T Labs - see LICENSE.md
+// MIT License - Copyright (c) 2026 Cyrus Otter - see LICENSE.md
 //
 // The authored traffic: a network asset holds the lanes (the shapes the vertex shader can drive), the cars on each lane
 // with their looks, the fleet settings that populate them, the signal and speed settings, and how the mesh is built.

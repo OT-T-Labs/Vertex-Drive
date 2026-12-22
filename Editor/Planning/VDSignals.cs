@@ -1,4 +1,4 @@
-// MIT License - Copyright (c) 2026 OT&T Labs - see LICENSE.md
+// MIT License - Copyright (c) 2026 Cyrus Otter - see LICENSE.md
 //
 // Signalled intersections. The traffic stays a pure vertex-shader system: a car's position is a closed function of
 // time. Stops are possible because a signalled lane is periodic:

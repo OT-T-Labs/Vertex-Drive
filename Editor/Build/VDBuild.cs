@@ -1,4 +1,4 @@
-// MIT License - Copyright (c) 2026 OT&T Labs - see LICENSE.md
+// MIT License - Copyright (c) 2026 Cyrus Otter - see LICENSE.md
 //
 // Bakes a network into its mesh: every car of every enabled lane, in lane order, as its kind's body variant (procedural
 // or model) with the car's lane data in every vertex; density ranks thin each lane evenly. Also: the showroom (one of

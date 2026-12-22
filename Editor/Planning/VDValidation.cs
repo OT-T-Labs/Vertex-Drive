@@ -1,4 +1,4 @@
-// MIT License - Copyright (c) 2026 OT&T Labs - see LICENSE.md
+// MIT License - Copyright (c) 2026 Cyrus Otter - see LICENSE.md
 //
 // Checks a network before it is built: lane shapes and speeds, cars and their kinds, signal timing against the shared
 // clock, the crossing rule, and (on request, slower) clearance - every lane's car envelope swept against the real

@@ -1,4 +1,4 @@
-// MIT License - Copyright (c) 2026 OT&T Labs - see LICENSE.md
+// MIT License - Copyright (c) 2026 Cyrus Otter - see LICENSE.md
 //
 // Rail lanes: the path of a rail is its control points joined by straight legs, every corner rounded by a circular arc
 // in the plane of its two legs (a turn, a change of grade or both at once), walked by arc length. The build stores the

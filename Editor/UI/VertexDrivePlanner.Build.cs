@@ -1,4 +1,4 @@
-// MIT License - Copyright (c) 2026 OT&T Labs - see LICENSE.md
+// MIT License - Copyright (c) 2026 Cyrus Otter - see LICENSE.md
 //
 // The planner's Build tab: check and build (with the issues found), then where the mesh goes and how it is drawn, export
 // and import, speed rules, clearance and dock planning.

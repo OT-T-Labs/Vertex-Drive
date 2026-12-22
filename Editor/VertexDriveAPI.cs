@@ -1,4 +1,4 @@
-// MIT License - Copyright (c) 2026 OT&T Labs - see LICENSE.md
+// MIT License - Copyright (c) 2026 Cyrus Otter - see LICENSE.md
 //
 // Headless entry points (scripts, CI, the OTT Labs MCP's editor/invoke_static): every method takes asset paths and
 // returns a report string. Type: OTTLabs.VertexDrive.VertexDriveAPI. The [McpTool] descriptions are what the OTT Labs

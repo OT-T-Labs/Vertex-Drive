@@ -1,4 +1,4 @@
-// MIT License - Copyright (c) 2026 OT&T Labs - see LICENSE.md
+// MIT License - Copyright (c) 2026 Cyrus Otter - see LICENSE.md
 //
 // The planner's Cars tab: a lane's fleet (how cars are placed, the mix of kinds, trains on rails), every car of it, and
 // the census of the whole network.

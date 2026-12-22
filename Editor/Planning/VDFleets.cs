@@ -1,4 +1,4 @@
-// MIT License - Copyright (c) 2026 OT&T Labs - see LICENSE.md
+// MIT License - Copyright (c) 2026 Cyrus Otter - see LICENSE.md
 //
 // Car assignment: a lane's fleet settings populate it with cars (platoons along lines and streets, an even spread around
 // loops, one car on hovers and docks), drawn from the vehicle set's kinds, palettes and per-kind light chances. Speed

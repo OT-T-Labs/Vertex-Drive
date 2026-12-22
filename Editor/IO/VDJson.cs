@@ -1,4 +1,4 @@
-// MIT License - Copyright (c) 2026 OT&T Labs - see LICENSE.md
+// MIT License - Copyright (c) 2026 Cyrus Otter - see LICENSE.md
 //
 // The planner JSON in and out of a network:
 //   lanes  [{t, a[4], b[4], speed, speed0, name, P, sig[]}]       t = path type, P = lap period (0 = free), sig = approaches

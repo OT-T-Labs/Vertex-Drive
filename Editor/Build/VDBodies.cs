@@ -1,4 +1,4 @@
-// MIT License - Copyright (c) 2026 OT&T Labs - see LICENSE.md
+// MIT License - Copyright (c) 2026 Cyrus Otter - see LICENSE.md
 //
 // The classic procedural vehicle bodies of OTT Vertex Drive: spinner, roadster, hover bike, sedan, pickup, SUV, limo,
 // taxi, van, box truck, flatbed, tanker, ambulance, fire tender, tow truck, bus, container semi, tanker semi, police

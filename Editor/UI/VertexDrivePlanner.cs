@@ -1,4 +1,4 @@
-// MIT License - Copyright (c) 2026 OT&T Labs - see LICENSE.md
+// MIT License - Copyright (c) 2026 Cyrus Otter - see LICENSE.md
 //
 // The Vertex Drive planner (menu OTT Labs > Vertex Drive > Planner, or double-click a network asset). Tabs:
 //   Lanes    add lanes in the Scene view (line, loop, street, hover, dock, rail) on a working height, select them in the

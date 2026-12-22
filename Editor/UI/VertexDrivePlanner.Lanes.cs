@@ -1,4 +1,4 @@
-// MIT License - Copyright (c) 2026 OT&T Labs - see LICENSE.md
+// MIT License - Copyright (c) 2026 Cyrus Otter - see LICENSE.md
 //
 // The planner's Lanes tab: add lanes, the lane list, one lane's details (by type), batch edits of several lanes.
 

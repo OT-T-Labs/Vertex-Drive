@@ -1,4 +1,4 @@
-// MIT License - Copyright (c) 2026 OT&T Labs - see LICENSE.md
+// MIT License - Copyright (c) 2026 Cyrus Otter - see LICENSE.md
 //
 // OTT Vertex Drive: the lanes, evaluated per vertex. Every vehicle has its lane A, B, C = (path type + 10 x lap period,
 // speed, phase, seed) and S = its stops (VDBuild writes them) in the lane data texture _VDData, and each of its vertices

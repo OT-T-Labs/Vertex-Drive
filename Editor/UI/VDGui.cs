@@ -1,4 +1,4 @@
-// MIT License - Copyright (c) 2026 OT&T Labs - see LICENSE.md
+// MIT License - Copyright (c) 2026 Cyrus Otter - see LICENSE.md
 //
 // The planner's look: cards with a title and a short explanation (hidden with the planner's "?" button), coloured pills for
 // lane types, chips for counts, a tab bar, primary and danger buttons, built-in icons with a text fallback. IMGUI only, so

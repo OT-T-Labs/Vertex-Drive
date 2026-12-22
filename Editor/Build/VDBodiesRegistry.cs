@@ -1,4 +1,4 @@
-// MIT License - Copyright (c) 2026 OT&T Labs - see LICENSE.md
+// MIT License - Copyright (c) 2026 Cyrus Otter - see LICENSE.md
 //
 // The procedural bodies by id (VDVariant.body). Every body registers the colours it derives from its car in
 // builder.Slots before it builds (paint, roof, glow; some add cargo, cargo2, hull, tank), which is what lets a model

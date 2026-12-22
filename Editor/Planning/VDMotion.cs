@@ -1,4 +1,4 @@
-// MIT License - Copyright (c) 2026 OT&T Labs - see LICENSE.md
+// MIT License - Copyright (c) 2026 Cyrus Otter - see LICENSE.md
 //
 // The CPU twin of VertexDrive.cginc's carFrame: where a car is at time t, which way it points, how it banks, its fade,
 // speed, brake and parked state. The planner draws its car preview with it and the validation samples lanes with it.

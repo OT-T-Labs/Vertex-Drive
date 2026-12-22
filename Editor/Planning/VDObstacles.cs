@@ -1,4 +1,4 @@
-// MIT License - Copyright (c) 2026 OT&T Labs - see LICENSE.md
+// MIT License - Copyright (c) 2026 Cyrus Otter - see LICENSE.md
 //
 // Scene geometry as obstacles: every enabled mesh under the given scene paths becomes a mesh collider in a preview scene of
 // its own (nothing in the open scene is touched), queried with box overlaps, box casts and rays. Used by the clearance

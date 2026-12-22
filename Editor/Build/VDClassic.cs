@@ -1,4 +1,4 @@
-// MIT License - Copyright (c) 2026 OT&T Labs - see LICENSE.md
+// MIT License - Copyright (c) 2026 Cyrus Otter - see LICENSE.md
 //
 // The classic vehicle set: nine kinds with their body variants, palettes and paint variety (variant shares, extents for
 // the signal queues, bank scales, light chances, showroom looks).

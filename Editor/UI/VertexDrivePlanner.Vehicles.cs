@@ -1,4 +1,4 @@
-// MIT License - Copyright (c) 2026 OT&T Labs - see LICENSE.md
+// MIT License - Copyright (c) 2026 Cyrus Otter - see LICENSE.md
 //
 // The planner's Vehicles tab: the vehicle set, its kinds and their bodies (procedural or model, how often each), palettes
 // and paint variety, the showroom and the Blender round trip.

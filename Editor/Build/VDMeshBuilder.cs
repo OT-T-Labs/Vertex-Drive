@@ -1,4 +1,4 @@
-// MIT License - Copyright (c) 2026 OT&T Labs - see LICENSE.md
+// MIT License - Copyright (c) 2026 Cyrus Otter - see LICENSE.md
 //
 // The mesh builder of OTT Vertex Drive.
 // Per vehicle (the lane data texture, VDMeshWriter): A / B = lane parameters, C = (path type + 10 x lap period, speed,

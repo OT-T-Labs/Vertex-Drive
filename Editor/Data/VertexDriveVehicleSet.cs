@@ -1,4 +1,4 @@
-// MIT License - Copyright (c) 2026 OT&T Labs - see LICENSE.md
+// MIT License - Copyright (c) 2026 Cyrus Otter - see LICENSE.md
 //
 // The vehicles a network can field: kinds (what the planner assigns to lanes), each with body variants picked per car
 // from its seed, plus the palettes and the paint variety rules. A variant's body is either one of the package's

@@ -1,4 +1,4 @@
-// MIT License - Copyright (c) 2026 OT&T Labs - see LICENSE.md
+// MIT License - Copyright (c) 2026 Cyrus Otter - see LICENSE.md
 //
 // The planner's Scene view (hidden with the Scene view's Gizmos button): lanes drawn in their colours (by type, speed or
 // altitude), picked by clicking, the selected

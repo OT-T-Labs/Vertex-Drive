@@ -1,4 +1,4 @@
-// MIT License - Copyright (c) 2026 OT&T Labs - see LICENSE.md
+// MIT License - Copyright (c) 2026 Cyrus Otter - see LICENSE.md
 //
 // Inspectors of the Vertex Drive assets: a summary and the way into the planner; the raw fields stay one foldout away.
 

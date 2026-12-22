@@ -1,4 +1,4 @@
-// MIT License - Copyright (c) 2026 OT&T Labs - see LICENSE.md
+// MIT License - Copyright (c) 2026 Cyrus Otter - see LICENSE.md
 //
 // The planner's Signals tab: the timing (with a picture of one cycle), the queue model, the crossing rule, the three
 // steps detect / simulate / verify, and the intersections.
